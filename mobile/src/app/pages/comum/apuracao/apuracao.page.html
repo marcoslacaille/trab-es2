@@ -1,0 +1,179 @@
+<app-cabecalho-sessao titulo="Apuração"></app-cabecalho-sessao>
+
+<ion-content>
+	<ion-refresher slot="fixed" (ionRefresh)="carregarListaEleicoes($event)">
+		<ion-refresher-content pullingText="Puxe para atualizar"></ion-refresher-content>
+	</ion-refresher>
+
+	<div class="pagina-container">
+		@if (eleicoes().length > 0) {
+		<section class="cartao-base controles-apuracao">
+			<ion-item lines="none" class="item-select">
+				<ion-select
+					label="Eleição"
+					labelPlacement="stacked"
+					interface="popover"
+					[value]="eleicaoSelecionadaId()"
+					(ionChange)="aoTrocarEleicao($event.detail.value)"
+					data-testid="select-eleicao-apuracao"
+				>
+					@for (eleicao of eleicoes(); track eleicao.id) {
+					<ion-select-option [value]="eleicao.id">
+						{{ eleicao.descricao }} ({{ rotuloStatus[eleicao.status] }})
+					</ion-select-option>
+					}
+				</ion-select>
+			</ion-item>
+
+			<div class="segment-tipo">
+				<ion-segment
+					[value]="tipoConsulta()"
+					(ionChange)="aoTrocarTipo($event.detail.value)"
+					data-testid="segment-tipo-apuracao"
+				>
+					<ion-segment-button value="PARCIAL">
+						<ion-label>Parcial</ion-label>
+					</ion-segment-button>
+					<ion-segment-button value="FINAL">
+						<ion-label>Resultado final</ion-label>
+					</ion-segment-button>
+				</ion-segment>
+			</div>
+			<!--segment-tipo-->
+
+			@if (perfil() === 'CANDIDATO' && tipoConsulta() === 'PARCIAL') {
+			<div class="alerta-inline alerta-inline--info">
+				Na apuração parcial, candidatos acompanham exclusivamente o cargo da própria candidatura.
+			</div>
+			<!--alerta-inline-->
+			} @if (podeFiltrarCargo()) {
+			<div class="chips-cargo" data-testid="filtros-cargo-apuracao">
+				<ion-chip
+					[color]="cargoFiltro() === null ? 'primary' : 'medium'"
+					[outline]="cargoFiltro() !== null"
+					(click)="selecionarCargo(null)"
+				>
+					<ion-label>Todos os cargos</ion-label>
+				</ion-chip>
+				@for (cargo of cargosDisponiveis; track cargo) {
+				<ion-chip
+					[color]="cargoFiltro() === cargo ? 'primary' : 'medium'"
+					[outline]="cargoFiltro() !== cargo"
+					(click)="selecionarCargo(cargo)"
+				>
+					<ion-label>{{ rotuloCargo[cargo] }}</ion-label>
+				</ion-chip>
+				}
+			</div>
+			<!--chips-cargo-->
+			}
+
+			<div class="barra-atualizacao">
+				@if (tipoConsulta() === 'PARCIAL') {
+				<ion-toggle
+					[checked]="atualizacaoAutomatica()"
+					(ionChange)="alternarPolling($event.detail.checked)"
+					labelPlacement="end"
+				>
+					Atualizar a cada 10s
+				</ion-toggle>
+				} @else {
+				<span class="texto-suave">Resultado consolidado após o encerramento</span>
+				}
+
+				<ion-button
+					fill="outline"
+					size="small"
+					[disabled]="carregandoApuracao()"
+					(click)="consultarApuracao()"
+					data-testid="btn-atualizar-apuracao"
+				>
+					<ion-icon slot="start" name="refresh-outline"></ion-icon>
+					Atualizar
+				</ion-button>
+			</div>
+			<!--barra-atualizacao-->
+		</section>
+		<!--controles-apuracao-->
+		} @if (mostrarBotaoResultadoNoErro()) {
+		<div class="alerta-inline alerta-inline--aviso aviso-encerrada">
+			<p>Esta eleição já foi encerrada. A apuração parcial não está mais disponível.</p>
+			<ion-button
+				size="small"
+				color="primary"
+				(click)="irParaResultadoFinal()"
+				data-testid="btn-atalho-resultado-final"
+			>
+				<ion-icon slot="start" name="trophy-outline"></ion-icon>
+				Ver resultado final
+			</ion-button>
+		</div>
+		<!--aviso-encerrada-->
+		}
+
+		<app-estado-tela
+			[estado]="estadoTela()"
+			mensagemCarregando="Calculando apuração na API..."
+			[mensagemErro]="erroAtivo()?.mensagem ?? ''"
+			[codigoErro]="erroAtivo()?.codigo ?? ''"
+			[ehErroRede]="erroAtivo()?.ehErroRede ?? false"
+			tituloVazio="Nenhuma apuração disponível"
+			mensagemVazio="Selecione uma eleição aberta ou encerrada para consultar a contagem."
+			(tentarNovamente)="erroEleicoes() ? carregarListaEleicoes() : consultarApuracao()"
+			(abrirServidor)="abrirServidor()"
+		>
+			@if (apuracao(); as dados) {
+			<section class="cartao-base cartao-comparecimento" data-testid="cartao-comparecimento">
+				<div class="topo-comparecimento">
+					<div>
+						<h2 class="titulo-secao">
+							{{ dados.tipo === 'PARCIAL' ? 'Apuração parcial' : 'Resultado final' }}
+						</h2>
+						<p class="texto-suave">Gerado em {{ formatarGeradoEm(dados.gerado_em) }}</p>
+					</div>
+					<!--titulo-comparecimento-->
+					<span
+						class="chip-status"
+						[class.chip-status--aberta]="dados.tipo === 'PARCIAL'"
+						[class.chip-status--encerrada]="dados.tipo === 'FINAL'"
+					>
+						{{ dados.tipo }}
+					</span>
+				</div>
+				<!--topo-comparecimento-->
+
+				<div class="metricas-comparecimento">
+					<div class="metrica-item">
+						<span class="metrica-valor">{{ dados.comparecimento.eleitores_aptos }}</span>
+						<span class="metrica-rotulo">Aptos</span>
+					</div>
+					<!--metrica-item-->
+					<div class="metrica-item metrica-item--destaque">
+						<span class="metrica-valor">{{ dados.comparecimento.votantes }}</span>
+						<span class="metrica-rotulo">Votantes</span>
+					</div>
+					<!--metrica-item-->
+					<div class="metrica-item">
+						<span class="metrica-valor">{{ dados.comparecimento.abstencao }}</span>
+						<span class="metrica-rotulo">Abstenção</span>
+					</div>
+					<!--metrica-item-->
+				</div>
+				<!--metricas-comparecimento-->
+			</section>
+			<!--cartao-comparecimento-->
+
+			<div class="lista-resultados" data-testid="lista-resultados-cargos">
+				@for (resultadoCargo of dados.cargos; track resultadoCargo.cargo) {
+				<app-cartao-resultado-cargo
+					[resultado]="resultadoCargo"
+					[tipo]="dados.tipo"
+				></app-cartao-resultado-cargo>
+				}
+			</div>
+			<!--lista-resultados-->
+			}
+		</app-estado-tela>
+	</div>
+	<!--pagina-container-->
+</ion-content>

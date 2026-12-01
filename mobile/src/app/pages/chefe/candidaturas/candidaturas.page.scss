@@ -1,0 +1,62 @@
+.resumo-pleito{
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.topo-pleito{
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.chips-filtro{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.form-candidatura{
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.lista-candidaturas{
+    display: flex;
+    flex-direction: column;
+}
+
+.item-candidatura{
+    padding: 14px;
+}
+
+.linha-principal{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.dados-item h3{
+    margin: 0 0 3px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #12335e;
+}
+
+.dados-item p{
+    margin: 0;
+}
+
+.estado-vazio{
+    text-align: center;
+    padding: 24px;
+}
+
+@media (max-width: 480px){
+    .topo-pleito{
+        flex-direction: column;
+        align-items: stretch;
+    }
+}

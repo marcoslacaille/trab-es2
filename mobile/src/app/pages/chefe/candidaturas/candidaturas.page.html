@@ -1,0 +1,215 @@
+<app-cabecalho-sessao titulo="Candidaturas" rotaVoltar="/chefe/tabs/eleicoes"></app-cabecalho-sessao>
+
+<ion-content>
+	<div class="pagina-container">
+		<app-estado-tela
+			[estado]="estadoTela()"
+			mensagemCarregando="Carregando candidaturas da eleição..."
+			[mensagemErro]="erro()?.mensagem ?? ''"
+			[codigoErro]="erro()?.codigo ?? ''"
+			[ehErroRede]="erro()?.ehErroRede ?? false"
+			(tentarNovamente)="carregarDados()"
+		>
+			@if (eleicao(); as pleito) {
+			<section class="cartao-base resumo-pleito">
+				<div class="topo-pleito">
+					<div>
+						<h2 class="titulo-secao">{{ pleito.descricao }}</h2>
+						<p class="texto-suave">
+							{{ pleito.turno }}º turno • Status: {{ rotuloStatus[pleito.status] }}
+						</p>
+					</div>
+					<!--info-pleito-->
+
+					@if (podeGerenciar()) {
+					<ion-button
+						size="small"
+						(click)="abrirNovaCandidatura()"
+						data-testid="btn-nova-candidatura"
+					>
+						<ion-icon slot="start" name="add-outline"></ion-icon>
+						Nova candidatura
+					</ion-button>
+					}
+				</div>
+				<!--topo-pleito-->
+
+				@if (!podeGerenciar()) {
+				<div class="alerta-inline alerta-inline--aviso">
+					Esta eleição está {{ rotuloStatus[pleito.status].toLowerCase() }}. Candidaturas só podem
+					ser alteradas enquanto a eleição estiver AGENDADA.
+				</div>
+				<!--alerta-inline-->
+				}
+
+				<div class="chips-filtro">
+					<ion-chip
+						[color]="filtroCargo() === null ? 'primary' : 'medium'"
+						[outline]="filtroCargo() !== null"
+						(click)="selecionarFiltroCargo(null)"
+					>
+						<ion-label>Todos</ion-label>
+					</ion-chip>
+					@for (cargo of cargosPermitidos(); track cargo) {
+					<ion-chip
+						[color]="filtroCargo() === cargo ? 'primary' : 'medium'"
+						[outline]="filtroCargo() !== cargo"
+						(click)="selecionarFiltroCargo(cargo)"
+					>
+						<ion-label>{{ rotuloCargo[cargo] }}</ion-label>
+					</ion-chip>
+					}
+				</div>
+				<!--chips-filtro-->
+			</section>
+			<!--resumo-pleito-->
+			} @if (exibirFormulario() && podeGerenciar()) {
+			<section class="cartao-base" data-testid="form-candidatura">
+				<h3 class="titulo-secao">
+					{{ editando() ? 'Editar candidatura' : 'Registrar candidatura' }}
+				</h3>
+
+				@if (erroForm(); as falha) {
+				<div class="alerta-inline alerta-inline--erro">
+					<strong>{{ falha.codigo }}:</strong> {{ falha.mensagem }}
+				</div>
+				<!--alerta-inline-->
+				}
+
+				<form [formGroup]="form" (ngSubmit)="salvar()" class="form-candidatura">
+					@if (!editando()) {
+					<ion-item fill="outline">
+						<ion-select
+							label="Candidato"
+							labelPlacement="stacked"
+							interface="popover"
+							formControlName="candidato_id"
+							data-testid="select-candidatura-candidato"
+						>
+							@for (cand of candidatos(); track cand.id) {
+							<ion-select-option [value]="cand.id">
+								{{ cand.nome_urna }} ({{ cand.nome }})
+							</ion-select-option>
+							}
+						</ion-select>
+					</ion-item>
+					} @else {
+					<div class="alerta-inline alerta-inline--info">
+						Candidato: <strong>{{ editando()!.candidato.nome_urna }}</strong> (não alterável)
+					</div>
+					<!--alerta-inline-->
+					}
+
+					<ion-item fill="outline">
+						<ion-select
+							label="Cargo"
+							labelPlacement="stacked"
+							interface="popover"
+							formControlName="cargo"
+							(ionChange)="aoAlterarCargoForm($event.detail.value)"
+							data-testid="select-candidatura-cargo"
+						>
+							@for (cargo of cargosPermitidos(); track cargo) {
+							<ion-select-option [value]="cargo">
+								{{ rotuloCargo[cargo] }} ({{ digitosPorCargo[cargo] }} dígitos)
+							</ion-select-option>
+							}
+						</ion-select>
+					</ion-item>
+
+					<ion-item fill="outline">
+						<ion-select
+							label="Partido"
+							labelPlacement="stacked"
+							interface="popover"
+							formControlName="partido_id"
+							data-testid="select-candidatura-partido"
+						>
+							@for (partido of partidos(); track partido.id) {
+							<ion-select-option [value]="partido.id">
+								{{ partido.numero }} — {{ partido.sigla }} ({{ partido.nome }})
+							</ion-select-option>
+							}
+						</ion-select>
+					</ion-item>
+
+					<ion-item fill="outline">
+						<ion-input
+							[label]="'Número na urna (' + digitosSelecionados() + ' dígitos)'"
+							labelPlacement="stacked"
+							inputmode="numeric"
+							[maxlength]="digitosSelecionados()"
+							formControlName="numero"
+							data-testid="input-candidatura-numero"
+						></ion-input>
+					</ion-item>
+
+					<div class="acoes-linha">
+						<ion-button
+							type="submit"
+							[disabled]="salvando()"
+							data-testid="btn-salvar-candidatura"
+						>
+							@if (salvando()) {
+							<ion-spinner name="crescent" slot="start"></ion-spinner>
+							Salvando... } @else { {{ editando() ? 'Salvar alterações' : 'Registrar' }} }
+						</ion-button>
+
+						<ion-button type="button" fill="outline" color="medium" (click)="fecharFormulario()">
+							Cancelar
+						</ion-button>
+					</div>
+					<!--acoes-linha-->
+				</form>
+			</section>
+			<!--cartao-base-->
+			} @if (candidaturas().length === 0) {
+			<section class="cartao-base estado-vazio">
+				<p class="texto-suave">Nenhuma candidatura cadastrada para este filtro.</p>
+			</section>
+			<!--estado-vazio-->
+			} @else {
+			<div class="lista-candidaturas" data-testid="lista-candidaturas">
+				@for (item of candidaturas(); track item.id) {
+				<article class="cartao-base item-candidatura">
+					<div class="linha-principal">
+						<span class="badge-numero">{{ item.numero }}</span>
+						<div class="dados-item">
+							<h3>{{ item.candidato.nome_urna }}</h3>
+							<p class="texto-suave">
+								{{ rotuloCargo[item.cargo] }} • {{ item.partido.sigla }} ({{
+								item.partido.numero }})
+							</p>
+						</div>
+						<!--dados-item-->
+					</div>
+					<!--linha-principal-->
+
+					@if (podeGerenciar()) {
+					<div class="acoes-linha">
+						<ion-button size="small" fill="outline" (click)="abrirEdicao(item)">
+							<ion-icon slot="start" name="create-outline"></ion-icon>
+							Editar
+						</ion-button>
+						<ion-button
+							size="small"
+							fill="outline"
+							color="danger"
+							(click)="confirmarRemocao(item)"
+						>
+							<ion-icon slot="start" name="trash-outline"></ion-icon>
+							Remover
+						</ion-button>
+					</div>
+					<!--acoes-linha-->
+					}
+				</article>
+				<!--item-candidatura-->
+				}
+			</div>
+			<!--lista-candidaturas-->
+			}
+		</app-estado-tela>
+	</div>
+	<!--pagina-container-->
+</ion-content>

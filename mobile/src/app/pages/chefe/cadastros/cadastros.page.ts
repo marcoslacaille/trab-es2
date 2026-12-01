@@ -1,0 +1,686 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import type { ViewWillEnter } from '@ionic/angular';
+import {
+	AlertController,
+	IonButton,
+	IonContent,
+	IonIcon,
+	IonInput,
+	IonItem,
+	IonLabel,
+	IonRefresher,
+	IonRefresherContent,
+	IonSegment,
+	IonSegmentButton,
+	IonSpinner,
+	ModalController,
+	ToastController,
+} from '@ionic/angular';
+import { addIcons } from 'ionicons';
+import {
+	addOutline,
+	chevronBackOutline,
+	chevronForwardOutline,
+	closeOutline,
+	createOutline,
+	eyeOutline,
+	searchOutline,
+	trashOutline,
+} from 'ionicons/icons';
+import { finalize } from 'rxjs';
+
+import type { ErroApi } from '../../../core/errors/error-mapper.service';
+import { ErrorMapperService } from '../../../core/errors/error-mapper.service';
+import type {
+	AlteracaoCandidato,
+	AlteracaoEleitor,
+	CandidatoResposta,
+	EleitorResposta,
+	NovoCandidato,
+	NovoEleitor,
+	NovoPartido,
+	PartidoResposta,
+} from '../../../core/types/dominio.types';
+import { CandidatoService } from '../../../services/candidato.service';
+import { EleitorService } from '../../../services/eleitor.service';
+import { PartidoService } from '../../../services/partido.service';
+import { CabecalhoSessaoComponent } from '../../../shared/components/cabecalho-sessao/cabecalho-sessao.component';
+import type { TipoEstadoTela } from '../../../shared/components/estado-tela/estado-tela.component';
+import { EstadoTelaComponent } from '../../../shared/components/estado-tela/estado-tela.component';
+import { ModalServidorComponent } from '../../../shared/components/modal-servidor/modal-servidor.component';
+import {
+	apenasDigitos,
+	formatarCpf,
+	formatarDataBr,
+	formatarDataHoraBr,
+} from '../../../shared/utils/validadores.util';
+
+type AbaCadastro = 'eleitores' | 'candidatos' | 'partidos';
+
+@Component({
+	selector: 'app-cadastros-page',
+	templateUrl: './cadastros.page.html',
+	styleUrls: ['./cadastros.page.scss'],
+	imports: [
+		CabecalhoSessaoComponent,
+		EstadoTelaComponent,
+		FormsModule,
+		IonButton,
+		IonContent,
+		IonIcon,
+		IonInput,
+		IonItem,
+		IonLabel,
+		IonRefresher,
+		IonRefresherContent,
+		IonSegment,
+		IonSegmentButton,
+		IonSpinner,
+		ReactiveFormsModule,
+	],
+})
+export class CadastrosPage implements ViewWillEnter {
+	private readonly fb = inject(FormBuilder);
+	private readonly eleitorService = inject(EleitorService);
+	private readonly candidatoService = inject(CandidatoService);
+	private readonly partidoService = inject(PartidoService);
+	private readonly errorMapper = inject(ErrorMapperService);
+	private readonly alertCtrl = inject(AlertController);
+	private readonly toastCtrl = inject(ToastController);
+	private readonly modalCtrl = inject(ModalController);
+
+	readonly aba = signal<AbaCadastro>('eleitores');
+	readonly buscaTexto = signal('');
+	readonly paginaAtual = signal(1);
+	readonly tamanhoPagina = 10;
+	readonly totalRegistros = signal(0);
+
+	readonly eleitores = signal<EleitorResposta[]>([]);
+	readonly candidatos = signal<CandidatoResposta[]>([]);
+	readonly partidos = signal<PartidoResposta[]>([]);
+
+	readonly detalheEleitor = signal<EleitorResposta | null>(null);
+	readonly detalheCandidato = signal<CandidatoResposta | null>(null);
+
+	readonly carregando = signal(false);
+	readonly salvando = signal(false);
+	readonly erroLista = signal<ErroApi | null>(null);
+	readonly erroAcao = signal<ErroApi | null>(null);
+	readonly erroForm = signal<ErroApi | null>(null);
+
+	readonly exibirForm = signal(false);
+	readonly editandoEleitor = signal<EleitorResposta | null>(null);
+	readonly editandoCandidato = signal<CandidatoResposta | null>(null);
+
+	readonly totalPaginas = computed(() =>
+		Math.max(1, Math.ceil(this.totalRegistros() / this.tamanhoPagina)),
+	);
+
+	readonly listaVazia = computed(() => {
+		switch (this.aba()) {
+			case 'eleitores':
+				return this.eleitores().length === 0;
+			case 'candidatos':
+				return this.candidatos().length === 0;
+			case 'partidos':
+				return this.partidos().length === 0;
+		}
+	});
+
+	readonly estadoTela = computed<TipoEstadoTela>(() => {
+		if (this.carregando() && this.listaVazia()) {
+			return 'carregando';
+		}
+		if (this.erroLista()) {
+			return 'erro';
+		}
+		if (this.listaVazia()) {
+			return 'vazio';
+		}
+		return 'pronto';
+	});
+
+	readonly formEleitor = this.fb.nonNullable.group({
+		nome: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(120)]],
+		cpf: [''],
+		titulo_eleitor: [''],
+		data_nascimento: ['', [Validators.required]],
+		senha: [''],
+	});
+
+	readonly formCandidato = this.fb.nonNullable.group({
+		nome: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(120)]],
+		nome_urna: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(30)]],
+		cpf: [''],
+		data_nascimento: ['', [Validators.required]],
+		senha: [''],
+	});
+
+	readonly formPartido = this.fb.nonNullable.group({
+		sigla: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(10)]],
+		nome: ['', [Validators.required]],
+		numero: ['', [Validators.required]],
+	});
+
+	constructor() {
+		addIcons({
+			addOutline,
+			chevronBackOutline,
+			chevronForwardOutline,
+			closeOutline,
+			createOutline,
+			eyeOutline,
+			searchOutline,
+			trashOutline,
+		});
+	}
+
+	ionViewWillEnter(): void {
+		this.carregarAbaAtual();
+	}
+
+	alterarAba(valor: string | number | undefined): void {
+		const nova = (valor as AbaCadastro) || 'eleitores';
+		this.aba.set(nova);
+		this.buscaTexto.set('');
+		this.paginaAtual.set(1);
+		this.fecharFormulariosEDetalhes();
+		this.carregarAbaAtual();
+	}
+
+	aoDigitarBusca(valor: string | null | undefined): void {
+		this.buscaTexto.set(valor ?? '');
+	}
+
+	executarBusca(): void {
+		this.paginaAtual.set(1);
+		this.erroAcao.set(null);
+		this.detalheEleitor.set(null);
+		this.detalheCandidato.set(null);
+
+		// Busca por "#ID" consulta diretamente a rota GET /{recurso}/{id}, útil para localizar ou testar 404.
+		const termo = this.buscaTexto().trim();
+		if (termo.startsWith('#')) {
+			const idNumerico = Number(termo.slice(1));
+			if (Number.isInteger(idNumerico) && idNumerico > 0) {
+				this.buscarPorId(idNumerico);
+				return;
+			}
+		}
+
+		this.carregarAbaAtual();
+	}
+
+	limparBusca(): void {
+		this.buscaTexto.set('');
+		this.paginaAtual.set(1);
+		this.detalheEleitor.set(null);
+		this.detalheCandidato.set(null);
+		this.carregarAbaAtual();
+	}
+
+	mudarPagina(delta: number): void {
+		const proxima = this.paginaAtual() + delta;
+		if (proxima < 1 || proxima > this.totalPaginas()) {
+			return;
+		}
+		this.paginaAtual.set(proxima);
+		this.carregarAbaAtual();
+	}
+
+	carregarAbaAtual(eventoRefresher?: CustomEvent): void {
+		this.carregando.set(true);
+		this.erroLista.set(null);
+
+		const finalizar = () => {
+			this.carregando.set(false);
+			(eventoRefresher?.target as HTMLIonRefresherElement | undefined)?.complete();
+		};
+
+		if (this.aba() === 'eleitores') {
+			this.eleitorService
+				.listar({
+					nome: this.buscaTexto().trim() || undefined,
+					pagina: this.paginaAtual(),
+					tamanho: this.tamanhoPagina,
+				})
+				.pipe(finalize(finalizar))
+				.subscribe({
+					next: (pagina) => {
+						this.eleitores.set(pagina.itens);
+						this.totalRegistros.set(pagina.total);
+					},
+					error: (err: unknown) => {
+						this.eleitores.set([]);
+						this.erroLista.set(this.errorMapper.mapear(err));
+					},
+				});
+			return;
+		}
+
+		if (this.aba() === 'candidatos') {
+			this.candidatoService
+				.listar({
+					nome: this.buscaTexto().trim() || undefined,
+					pagina: this.paginaAtual(),
+					tamanho: this.tamanhoPagina,
+				})
+				.pipe(finalize(finalizar))
+				.subscribe({
+					next: (pagina) => {
+						this.candidatos.set(pagina.itens);
+						this.totalRegistros.set(pagina.total);
+					},
+					error: (err: unknown) => {
+						this.candidatos.set([]);
+						this.erroLista.set(this.errorMapper.mapear(err));
+					},
+				});
+			return;
+		}
+
+		this.partidoService
+			.listar()
+			.pipe(finalize(finalizar))
+			.subscribe({
+				next: (lista) => {
+					this.partidos.set(lista);
+					this.totalRegistros.set(lista.length);
+				},
+				error: (err: unknown) => {
+					this.partidos.set([]);
+					this.erroLista.set(this.errorMapper.mapear(err));
+				},
+			});
+	}
+
+	abrirNovoCadastro(): void {
+		this.fecharFormulariosEDetalhes();
+		this.erroForm.set(null);
+		this.exibirForm.set(true);
+
+		if (this.aba() === 'eleitores') {
+			this.formEleitor.reset({
+				nome: '',
+				cpf: '',
+				titulo_eleitor: '',
+				data_nascimento: '',
+				senha: '',
+			});
+		} else if (this.aba() === 'candidatos') {
+			this.formCandidato.reset({
+				nome: '',
+				nome_urna: '',
+				cpf: '',
+				data_nascimento: '',
+				senha: '',
+			});
+		} else {
+			this.formPartido.reset({
+				sigla: '',
+				nome: '',
+				numero: '',
+			});
+		}
+	}
+
+	verDetalheEleitor(id: number): void {
+		this.erroAcao.set(null);
+		this.eleitorService.obterPorId(id).subscribe({
+			next: (dados) => this.detalheEleitor.set(dados),
+			error: (err: unknown) => this.erroAcao.set(this.errorMapper.mapear(err)),
+		});
+	}
+
+	verDetalheCandidato(id: number): void {
+		this.erroAcao.set(null);
+		this.candidatoService.obterPorId(id).subscribe({
+			next: (dados) => this.detalheCandidato.set(dados),
+			error: (err: unknown) => this.erroAcao.set(this.errorMapper.mapear(err)),
+		});
+	}
+
+	editarEleitor(item: EleitorResposta): void {
+		this.fecharFormulariosEDetalhes();
+		this.editandoEleitor.set(item);
+		this.formEleitor.reset({
+			nome: item.nome,
+			cpf: formatarCpf(item.cpf),
+			titulo_eleitor: item.titulo_eleitor,
+			data_nascimento: item.data_nascimento,
+			senha: '',
+		});
+		this.exibirForm.set(true);
+	}
+
+	editarCandidato(item: CandidatoResposta): void {
+		this.fecharFormulariosEDetalhes();
+		this.editandoCandidato.set(item);
+		this.formCandidato.reset({
+			nome: item.nome,
+			nome_urna: item.nome_urna,
+			cpf: formatarCpf(item.cpf),
+			data_nascimento: item.data_nascimento,
+			senha: '',
+		});
+		this.exibirForm.set(true);
+	}
+
+	fecharFormulariosEDetalhes(): void {
+		this.exibirForm.set(false);
+		this.editandoEleitor.set(null);
+		this.editandoCandidato.set(null);
+		this.detalheEleitor.set(null);
+		this.detalheCandidato.set(null);
+		this.erroForm.set(null);
+		this.erroAcao.set(null);
+	}
+
+	erroCampo(campo: string): string | null {
+		return this.erroForm()?.campos[campo] ?? null;
+	}
+
+	salvarEleitor(): void {
+		if (this.formEleitor.invalid) {
+			this.formEleitor.markAllAsTouched();
+			return;
+		}
+		const v = this.formEleitor.getRawValue();
+		this.salvando.set(true);
+		this.erroForm.set(null);
+
+		const atual = this.editandoEleitor();
+		if (!atual) {
+			const payload: NovoEleitor = {
+				nome: v.nome.trim(),
+				cpf: apenasDigitos(v.cpf),
+				titulo_eleitor: apenasDigitos(v.titulo_eleitor),
+				data_nascimento: v.data_nascimento,
+				senha: v.senha,
+			};
+			this.eleitorService
+				.cadastrar(payload)
+				.pipe(finalize(() => this.salvando.set(false)))
+				.subscribe({
+					next: () => {
+						this.fecharFormulariosEDetalhes();
+						void this.mostrarToast('Eleitor cadastrado com sucesso.');
+						this.carregarAbaAtual();
+					},
+					error: (err: unknown) => this.erroForm.set(this.errorMapper.mapear(err)),
+				});
+			return;
+		}
+
+		// PATCH /eleitores/{id} proíbe CPF e título (extra="forbid"): enviar só campos editáveis alterados.
+		const alteracao: AlteracaoEleitor = {};
+		const nomeLimpo = v.nome.trim();
+		if (nomeLimpo !== atual.nome) {
+			alteracao.nome = nomeLimpo;
+		}
+		if (v.data_nascimento !== atual.data_nascimento) {
+			alteracao.data_nascimento = v.data_nascimento;
+		}
+		if (v.senha.trim().length > 0) {
+			alteracao.senha = v.senha;
+		}
+
+		if (Object.keys(alteracao).length === 0) {
+			this.salvando.set(false);
+			this.fecharFormulariosEDetalhes();
+			return;
+		}
+
+		this.eleitorService
+			.alterar(atual.id, alteracao)
+			.pipe(finalize(() => this.salvando.set(false)))
+			.subscribe({
+				next: () => {
+					this.fecharFormulariosEDetalhes();
+					void this.mostrarToast('Eleitor atualizado com sucesso.');
+					this.carregarAbaAtual();
+				},
+				error: (err: unknown) => this.erroForm.set(this.errorMapper.mapear(err)),
+			});
+	}
+
+	salvarCandidato(): void {
+		if (this.formCandidato.invalid) {
+			this.formCandidato.markAllAsTouched();
+			return;
+		}
+		const v = this.formCandidato.getRawValue();
+		this.salvando.set(true);
+		this.erroForm.set(null);
+
+		const atual = this.editandoCandidato();
+		if (!atual) {
+			const payload: NovoCandidato = {
+				nome: v.nome.trim(),
+				nome_urna: v.nome_urna.trim(),
+				cpf: apenasDigitos(v.cpf),
+				data_nascimento: v.data_nascimento,
+				senha: v.senha,
+			};
+			this.candidatoService
+				.cadastrar(payload)
+				.pipe(finalize(() => this.salvando.set(false)))
+				.subscribe({
+					next: () => {
+						this.fecharFormulariosEDetalhes();
+						void this.mostrarToast('Candidato cadastrado com sucesso.');
+						this.carregarAbaAtual();
+					},
+					error: (err: unknown) => this.erroForm.set(this.errorMapper.mapear(err)),
+				});
+			return;
+		}
+
+		// PATCH /candidatos/{id} proíbe CPF (extra="forbid"): enviar só campos editáveis alterados.
+		const alteracao: AlteracaoCandidato = {};
+		const nomeLimpo = v.nome.trim();
+		const urnaLimpo = v.nome_urna.trim();
+		if (nomeLimpo !== atual.nome) {
+			alteracao.nome = nomeLimpo;
+		}
+		if (urnaLimpo !== atual.nome_urna) {
+			alteracao.nome_urna = urnaLimpo;
+		}
+		if (v.data_nascimento !== atual.data_nascimento) {
+			alteracao.data_nascimento = v.data_nascimento;
+		}
+		if (v.senha.trim().length > 0) {
+			alteracao.senha = v.senha;
+		}
+
+		if (Object.keys(alteracao).length === 0) {
+			this.salvando.set(false);
+			this.fecharFormulariosEDetalhes();
+			return;
+		}
+
+		this.candidatoService
+			.alterar(atual.id, alteracao)
+			.pipe(finalize(() => this.salvando.set(false)))
+			.subscribe({
+				next: () => {
+					this.fecharFormulariosEDetalhes();
+					void this.mostrarToast('Candidato atualizado com sucesso.');
+					this.carregarAbaAtual();
+				},
+				error: (err: unknown) => this.erroForm.set(this.errorMapper.mapear(err)),
+			});
+	}
+
+	salvarPartido(): void {
+		if (this.formPartido.invalid) {
+			this.formPartido.markAllAsTouched();
+			return;
+		}
+		const v = this.formPartido.getRawValue();
+		const payload: NovoPartido = {
+			sigla: v.sigla.trim().toUpperCase(),
+			nome: v.nome.trim(),
+			numero: Number(apenasDigitos(v.numero)),
+		};
+
+		this.salvando.set(true);
+		this.erroForm.set(null);
+
+		this.partidoService
+			.cadastrar(payload)
+			.pipe(finalize(() => this.salvando.set(false)))
+			.subscribe({
+				next: () => {
+					this.fecharFormulariosEDetalhes();
+					void this.mostrarToast('Partido cadastrado com sucesso.');
+					this.carregarAbaAtual();
+				},
+				error: (err: unknown) => this.erroForm.set(this.errorMapper.mapear(err)),
+			});
+	}
+
+	async confirmarExclusaoEleitor(item: EleitorResposta): Promise<void> {
+		const alerta = await this.alertCtrl.create({
+			header: 'Excluir eleitor',
+			message: `Deseja excluir "${item.nome}"? A API bloqueia a exclusão se o eleitor já tiver participado de alguma eleição.`,
+			buttons: [
+				{ text: 'Cancelar', role: 'cancel' },
+				{
+					text: 'Excluir',
+					role: 'destructive',
+					handler: () => {
+						this.executarExclusaoEleitor(item.id);
+					},
+				},
+			],
+		});
+		await alerta.present();
+	}
+
+	async confirmarExclusaoCandidato(item: CandidatoResposta): Promise<void> {
+		const alerta = await this.alertCtrl.create({
+			header: 'Excluir candidato',
+			message: `Deseja excluir "${item.nome_urna}"? A API bloqueia a exclusão se houver candidaturas vinculadas.`,
+			buttons: [
+				{ text: 'Cancelar', role: 'cancel' },
+				{
+					text: 'Excluir',
+					role: 'destructive',
+					handler: () => {
+						this.executarExclusaoCandidato(item.id);
+					},
+				},
+			],
+		});
+		await alerta.present();
+	}
+
+	cpfMascarado(cpf: string): string {
+		return formatarCpf(cpf);
+	}
+
+	dataBr(iso: string): string {
+		return formatarDataBr(iso);
+	}
+
+	dataHoraBr(iso: string): string {
+		return formatarDataHoraBr(iso);
+	}
+
+	async abrirServidor(): Promise<void> {
+		const modal = await this.modalCtrl.create({
+			component: ModalServidorComponent,
+		});
+		await modal.present();
+		const { data } = await modal.onWillDismiss<{ alterado?: boolean }>();
+		if (data?.alterado) {
+			this.carregarAbaAtual();
+		}
+	}
+
+	private buscarPorId(id: number): void {
+		this.carregando.set(true);
+		this.erroLista.set(null);
+
+		if (this.aba() === 'eleitores') {
+			this.eleitorService
+				.obterPorId(id)
+				.pipe(finalize(() => this.carregando.set(false)))
+				.subscribe({
+					next: (item) => {
+						this.eleitores.set([item]);
+						this.totalRegistros.set(1);
+						this.detalheEleitor.set(item);
+					},
+					error: (err: unknown) => {
+						this.eleitores.set([]);
+						this.totalRegistros.set(0);
+						this.erroLista.set(this.errorMapper.mapear(err));
+					},
+				});
+			return;
+		}
+
+		if (this.aba() === 'candidatos') {
+			this.candidatoService
+				.obterPorId(id)
+				.pipe(finalize(() => this.carregando.set(false)))
+				.subscribe({
+					next: (item) => {
+						this.candidatos.set([item]);
+						this.totalRegistros.set(1);
+						this.detalheCandidato.set(item);
+					},
+					error: (err: unknown) => {
+						this.candidatos.set([]);
+						this.totalRegistros.set(0);
+						this.erroLista.set(this.errorMapper.mapear(err));
+					},
+				});
+			return;
+		}
+
+		this.carregando.set(false);
+		this.carregarAbaAtual();
+	}
+
+	private executarExclusaoEleitor(id: number): void {
+		this.erroAcao.set(null);
+		this.eleitorService.excluir(id).subscribe({
+			next: () => {
+				if (this.detalheEleitor()?.id === id) {
+					this.detalheEleitor.set(null);
+				}
+				void this.mostrarToast('Eleitor excluído.');
+				this.carregarAbaAtual();
+			},
+			error: (err: unknown) => this.erroAcao.set(this.errorMapper.mapear(err)),
+		});
+	}
+
+	private executarExclusaoCandidato(id: number): void {
+		this.erroAcao.set(null);
+		this.candidatoService.excluir(id).subscribe({
+			next: () => {
+				if (this.detalheCandidato()?.id === id) {
+					this.detalheCandidato.set(null);
+				}
+				void this.mostrarToast('Candidato excluído.');
+				this.carregarAbaAtual();
+			},
+			error: (err: unknown) => this.erroAcao.set(this.errorMapper.mapear(err)),
+		});
+	}
+
+	private async mostrarToast(mensagem: string): Promise<void> {
+		const toast = await this.toastCtrl.create({
+			message: mensagem,
+			color: 'success',
+			duration: 2400,
+			position: 'bottom',
+		});
+		await toast.present();
+	}
+}

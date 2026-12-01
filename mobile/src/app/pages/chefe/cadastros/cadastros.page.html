@@ -1,0 +1,522 @@
+<app-cabecalho-sessao titulo="Cadastros"></app-cabecalho-sessao>
+
+<ion-content>
+	<ion-refresher slot="fixed" (ionRefresh)="carregarAbaAtual($event)">
+		<ion-refresher-content pullingText="Puxe para atualizar"></ion-refresher-content>
+	</ion-refresher>
+
+	<div class="pagina-container">
+		<div class="segment-wrapper">
+			<ion-segment
+				[value]="aba()"
+				(ionChange)="alterarAba($event.detail.value)"
+				data-testid="segment-cadastros"
+			>
+				<ion-segment-button value="eleitores" data-testid="seg-eleitores">
+					<ion-label>Eleitores</ion-label>
+				</ion-segment-button>
+				<ion-segment-button value="candidatos" data-testid="seg-candidatos">
+					<ion-label>Candidatos</ion-label>
+				</ion-segment-button>
+				<ion-segment-button value="partidos" data-testid="seg-partidos">
+					<ion-label>Partidos</ion-label>
+				</ion-segment-button>
+			</ion-segment>
+		</div>
+		<!--segment-wrapper-->
+
+		<div class="barra-topo">
+			@if (aba() !== 'partidos') {
+			<div class="busca-linha">
+				<ion-item fill="outline" class="campo-busca">
+					<ion-input
+						placeholder="Buscar por nome ou #ID (ex.: #999)"
+						[value]="buscaTexto()"
+						(ionInput)="aoDigitarBusca($event.detail.value)"
+						(keyup.enter)="executarBusca()"
+						data-testid="input-busca-cadastros"
+					></ion-input>
+				</ion-item>
+				<ion-button
+					size="small"
+					fill="outline"
+					(click)="executarBusca()"
+					data-testid="btn-buscar-cadastros"
+				>
+					<ion-icon slot="icon-only" name="search-outline"></ion-icon>
+				</ion-button>
+				@if (buscaTexto()) {
+				<ion-button
+					size="small"
+					fill="clear"
+					color="medium"
+					(click)="limparBusca()"
+					data-testid="btn-limpar-busca"
+				>
+					<ion-icon slot="icon-only" name="close-outline"></ion-icon>
+				</ion-button>
+				}
+			</div>
+			<!--busca-linha-->
+			}
+
+			<ion-button size="small" (click)="abrirNovoCadastro()" data-testid="btn-novo-cadastro">
+				<ion-icon slot="start" name="add-outline"></ion-icon>
+				@if (aba() === 'eleitores') { Novo eleitor } @else if (aba() === 'candidatos') { Novo
+				candidato } @else { Novo partido }
+			</ion-button>
+		</div>
+		<!--barra-topo-->
+
+		@if (erroAcao(); as falha) {
+		<div class="alerta-inline alerta-inline--erro" data-testid="erro-acao-cadastro">
+			<strong>{{ falha.codigo }}:</strong> {{ falha.mensagem }}
+		</div>
+		<!--alerta-inline-->
+		} @if (detalheEleitor(); as det) {
+		<section class="cartao-base cartao-detalhe" data-testid="detalhe-eleitor">
+			<div class="topo-detalhe">
+				<h3 class="titulo-secao">Detalhes do eleitor #{{ det.id }}</h3>
+				<ion-button fill="clear" size="small" (click)="detalheEleitor.set(null)">
+					<ion-icon slot="icon-only" name="close-outline"></ion-icon>
+				</ion-button>
+			</div>
+			<!--topo-detalhe-->
+			<dl class="lista-detalhes">
+				<dt>Nome</dt>
+				<dd>{{ det.nome }}</dd>
+				<dt>CPF</dt>
+				<dd>{{ cpfMascarado(det.cpf) }}</dd>
+				<dt>Título de eleitor</dt>
+				<dd>{{ det.titulo_eleitor }}</dd>
+				<dt>Nascimento</dt>
+				<dd>{{ dataBr(det.data_nascimento) }}</dd>
+				<dt>Cadastrado em</dt>
+				<dd>{{ dataHoraBr(det.criado_em) }}</dd>
+			</dl>
+		</section>
+		<!--cartao-detalhe-->
+		} @if (detalheCandidato(); as det) {
+		<section class="cartao-base cartao-detalhe" data-testid="detalhe-candidato">
+			<div class="topo-detalhe">
+				<h3 class="titulo-secao">Detalhes do candidato #{{ det.id }}</h3>
+				<ion-button fill="clear" size="small" (click)="detalheCandidato.set(null)">
+					<ion-icon slot="icon-only" name="close-outline"></ion-icon>
+				</ion-button>
+			</div>
+			<!--topo-detalhe-->
+			<dl class="lista-detalhes">
+				<dt>Nome completo</dt>
+				<dd>{{ det.nome }}</dd>
+				<dt>Nome de urna</dt>
+				<dd>{{ det.nome_urna }}</dd>
+				<dt>CPF</dt>
+				<dd>{{ cpfMascarado(det.cpf) }}</dd>
+				<dt>Nascimento</dt>
+				<dd>{{ dataBr(det.data_nascimento) }}</dd>
+				<dt>Cadastrado em</dt>
+				<dd>{{ dataHoraBr(det.criado_em) }}</dd>
+			</dl>
+		</section>
+		<!--cartao-detalhe-->
+		} @if (exibirForm()) {
+		<section class="cartao-base" data-testid="form-cadastro">
+			@if (erroForm(); as falha) {
+			<div class="alerta-inline alerta-inline--erro" data-testid="erro-form-cadastro">
+				<strong>{{ falha.codigo }}:</strong> {{ falha.mensagem }}
+			</div>
+			<!--alerta-inline-->
+			} @if (aba() === 'eleitores') {
+			<h3 class="titulo-secao">{{ editandoEleitor() ? 'Editar eleitor' : 'Cadastrar eleitor' }}</h3>
+
+			@if (editandoEleitor(); as atual) {
+			<div class="alerta-inline alerta-inline--info">
+				CPF ({{ cpfMascarado(atual.cpf) }}) e Título ({{ atual.titulo_eleitor }}) são imutáveis após o
+				cadastro.
+			</div>
+			<!--alerta-inline-->
+			}
+
+			<form [formGroup]="formEleitor" (ngSubmit)="salvarEleitor()" class="form-cadastro">
+				<ion-item fill="outline">
+					<ion-input
+						label="Nome completo"
+						labelPlacement="stacked"
+						formControlName="nome"
+						data-testid="input-eleitor-nome"
+					></ion-input>
+				</ion-item>
+				@if (erroCampo('nome'); as msg) {
+				<p class="campo-erro">{{ msg }}</p>
+				} @if (!editandoEleitor()) {
+				<ion-item fill="outline">
+					<ion-input
+						label="CPF (11 dígitos)"
+						labelPlacement="stacked"
+						inputmode="numeric"
+						formControlName="cpf"
+						data-testid="input-eleitor-cpf"
+					></ion-input>
+				</ion-item>
+				@if (erroCampo('cpf'); as msg) {
+				<p class="campo-erro">{{ msg }}</p>
+				}
+
+				<ion-item fill="outline">
+					<ion-input
+						label="Título de eleitor (12 dígitos)"
+						labelPlacement="stacked"
+						inputmode="numeric"
+						maxlength="12"
+						formControlName="titulo_eleitor"
+						data-testid="input-eleitor-titulo"
+					></ion-input>
+				</ion-item>
+				@if (erroCampo('titulo_eleitor'); as msg) {
+				<p class="campo-erro">{{ msg }}</p>
+				} }
+
+				<ion-item fill="outline">
+					<ion-input
+						label="Data de nascimento"
+						labelPlacement="stacked"
+						type="date"
+						formControlName="data_nascimento"
+						data-testid="input-eleitor-nascimento"
+					></ion-input>
+				</ion-item>
+				@if (erroCampo('data_nascimento'); as msg) {
+				<p class="campo-erro">{{ msg }}</p>
+				}
+
+				<ion-item fill="outline">
+					<ion-input
+						[label]="editandoEleitor() ? 'Nova senha (opcional)' : 'Senha de acesso (mín. 8 caracteres)'"
+						labelPlacement="stacked"
+						type="password"
+						formControlName="senha"
+						data-testid="input-eleitor-senha"
+					></ion-input>
+				</ion-item>
+				@if (erroCampo('senha'); as msg) {
+				<p class="campo-erro">{{ msg }}</p>
+				}
+
+				<div class="acoes-linha">
+					<ion-button type="submit" [disabled]="salvando()" data-testid="btn-salvar-cadastro">
+						@if (salvando()) {
+						<ion-spinner name="crescent" slot="start"></ion-spinner>
+						Salvando... } @else { {{ editandoEleitor() ? 'Salvar alterações' : 'Cadastrar eleitor'
+						}} }
+					</ion-button>
+					<ion-button
+						type="button"
+						fill="outline"
+						color="medium"
+						(click)="fecharFormulariosEDetalhes()"
+					>
+						Cancelar
+					</ion-button>
+				</div>
+				<!--acoes-linha-->
+			</form>
+			} @else if (aba() === 'candidatos') {
+			<h3 class="titulo-secao">
+				{{ editandoCandidato() ? 'Editar candidato' : 'Cadastrar candidato' }}
+			</h3>
+
+			@if (editandoCandidato(); as atual) {
+			<div class="alerta-inline alerta-inline--info">
+				CPF ({{ cpfMascarado(atual.cpf) }}) é imutável após o cadastro.
+			</div>
+			<!--alerta-inline-->
+			}
+
+			<form [formGroup]="formCandidato" (ngSubmit)="salvarCandidato()" class="form-cadastro">
+				<ion-item fill="outline">
+					<ion-input
+						label="Nome completo"
+						labelPlacement="stacked"
+						formControlName="nome"
+						data-testid="input-candidato-nome"
+					></ion-input>
+				</ion-item>
+				@if (erroCampo('nome'); as msg) {
+				<p class="campo-erro">{{ msg }}</p>
+				}
+
+				<ion-item fill="outline">
+					<ion-input
+						label="Nome de urna (3 a 30 caracteres)"
+						labelPlacement="stacked"
+						formControlName="nome_urna"
+						data-testid="input-candidato-urna"
+					></ion-input>
+				</ion-item>
+				@if (erroCampo('nome_urna'); as msg) {
+				<p class="campo-erro">{{ msg }}</p>
+				} @if (!editandoCandidato()) {
+				<ion-item fill="outline">
+					<ion-input
+						label="CPF (11 dígitos)"
+						labelPlacement="stacked"
+						inputmode="numeric"
+						formControlName="cpf"
+						data-testid="input-candidato-cpf"
+					></ion-input>
+				</ion-item>
+				@if (erroCampo('cpf'); as msg) {
+				<p class="campo-erro">{{ msg }}</p>
+				} }
+
+				<ion-item fill="outline">
+					<ion-input
+						label="Data de nascimento"
+						labelPlacement="stacked"
+						type="date"
+						formControlName="data_nascimento"
+						data-testid="input-candidato-nascimento"
+					></ion-input>
+				</ion-item>
+				@if (erroCampo('data_nascimento'); as msg) {
+				<p class="campo-erro">{{ msg }}</p>
+				}
+
+				<ion-item fill="outline">
+					<ion-input
+						[label]="editandoCandidato() ? 'Nova senha (opcional)' : 'Senha de acesso (mín. 8 caracteres)'"
+						labelPlacement="stacked"
+						type="password"
+						formControlName="senha"
+						data-testid="input-candidato-senha"
+					></ion-input>
+				</ion-item>
+				@if (erroCampo('senha'); as msg) {
+				<p class="campo-erro">{{ msg }}</p>
+				}
+
+				<div class="acoes-linha">
+					<ion-button type="submit" [disabled]="salvando()" data-testid="btn-salvar-cadastro">
+						@if (salvando()) {
+						<ion-spinner name="crescent" slot="start"></ion-spinner>
+						Salvando... } @else { {{ editandoCandidato() ? 'Salvar alterações' : 'Cadastrar
+						candidato' }} }
+					</ion-button>
+					<ion-button
+						type="button"
+						fill="outline"
+						color="medium"
+						(click)="fecharFormulariosEDetalhes()"
+					>
+						Cancelar
+					</ion-button>
+				</div>
+				<!--acoes-linha-->
+			</form>
+			} @else {
+			<h3 class="titulo-secao">Cadastrar partido</h3>
+
+			<form [formGroup]="formPartido" (ngSubmit)="salvarPartido()" class="form-cadastro">
+				<ion-item fill="outline">
+					<ion-input
+						label="Sigla (2 a 10 caracteres)"
+						labelPlacement="stacked"
+						formControlName="sigla"
+						data-testid="input-partido-sigla"
+					></ion-input>
+				</ion-item>
+				@if (erroCampo('sigla'); as msg) {
+				<p class="campo-erro">{{ msg }}</p>
+				}
+
+				<ion-item fill="outline">
+					<ion-input
+						label="Nome do partido"
+						labelPlacement="stacked"
+						formControlName="nome"
+						data-testid="input-partido-nome"
+					></ion-input>
+				</ion-item>
+				@if (erroCampo('nome'); as msg) {
+				<p class="campo-erro">{{ msg }}</p>
+				}
+
+				<ion-item fill="outline">
+					<ion-input
+						label="Número (10 a 99)"
+						labelPlacement="stacked"
+						inputmode="numeric"
+						maxlength="2"
+						formControlName="numero"
+						data-testid="input-partido-numero"
+					></ion-input>
+				</ion-item>
+				@if (erroCampo('numero'); as msg) {
+				<p class="campo-erro">{{ msg }}</p>
+				}
+
+				<div class="acoes-linha">
+					<ion-button type="submit" [disabled]="salvando()" data-testid="btn-salvar-cadastro">
+						@if (salvando()) {
+						<ion-spinner name="crescent" slot="start"></ion-spinner>
+						Salvando... } @else { Cadastrar partido }
+					</ion-button>
+					<ion-button
+						type="button"
+						fill="outline"
+						color="medium"
+						(click)="fecharFormulariosEDetalhes()"
+					>
+						Cancelar
+					</ion-button>
+				</div>
+				<!--acoes-linha-->
+			</form>
+			}
+		</section>
+		<!--cartao-base-->
+		}
+
+		<app-estado-tela
+			[estado]="estadoTela()"
+			mensagemCarregando="Consultando cadastros na API..."
+			[mensagemErro]="erroLista()?.mensagem ?? ''"
+			[codigoErro]="erroLista()?.codigo ?? ''"
+			[ehErroRede]="erroLista()?.ehErroRede ?? false"
+			tituloVazio="Nenhum dado encontrado"
+			mensagemVazio="Nenhum registro corresponde à consulta atual."
+			[rotuloAcaoVazio]="buscaTexto() ? 'Limpar busca' : 'Cadastrar agora'"
+			(tentarNovamente)="carregarAbaAtual()"
+			(abrirServidor)="abrirServidor()"
+			(acaoVazio)="buscaTexto() ? limparBusca() : abrirNovoCadastro()"
+		>
+			@if (aba() === 'eleitores') {
+			<div class="lista-cadastros" data-testid="lista-eleitores">
+				@for (item of eleitores(); track item.id) {
+				<article class="cartao-base item-cadastro" [attr.data-testid]="'eleitor-' + item.id">
+					<div class="item-info">
+						<h3>{{ item.nome }}</h3>
+						<p class="texto-suave">
+							ID #{{ item.id }} • CPF {{ cpfMascarado(item.cpf) }} • Título {{
+							item.titulo_eleitor }}
+						</p>
+					</div>
+					<!--item-info-->
+					<div class="acoes-linha">
+						<ion-button size="small" fill="outline" (click)="verDetalheEleitor(item.id)">
+							<ion-icon slot="start" name="eye-outline"></ion-icon>
+							Ver
+						</ion-button>
+						<ion-button
+							size="small"
+							fill="outline"
+							(click)="editarEleitor(item)"
+							[attr.data-testid]="'btn-editar-eleitor-' + item.id"
+						>
+							<ion-icon slot="start" name="create-outline"></ion-icon>
+							Editar
+						</ion-button>
+						<ion-button
+							size="small"
+							fill="outline"
+							color="danger"
+							(click)="confirmarExclusaoEleitor(item)"
+							[attr.data-testid]="'btn-excluir-eleitor-' + item.id"
+						>
+							<ion-icon slot="start" name="trash-outline"></ion-icon>
+							Excluir
+						</ion-button>
+					</div>
+					<!--acoes-linha-->
+				</article>
+				<!--item-cadastro-->
+				}
+			</div>
+			<!--lista-cadastros-->
+			} @else if (aba() === 'candidatos') {
+			<div class="lista-cadastros" data-testid="lista-candidatos">
+				@for (item of candidatos(); track item.id) {
+				<article class="cartao-base item-cadastro" [attr.data-testid]="'candidato-' + item.id">
+					<div class="item-info">
+						<h3>{{ item.nome_urna }}</h3>
+						<p class="texto-suave">
+							{{ item.nome }} • ID #{{ item.id }} • CPF {{ cpfMascarado(item.cpf) }}
+						</p>
+					</div>
+					<!--item-info-->
+					<div class="acoes-linha">
+						<ion-button size="small" fill="outline" (click)="verDetalheCandidato(item.id)">
+							<ion-icon slot="start" name="eye-outline"></ion-icon>
+							Ver
+						</ion-button>
+						<ion-button
+							size="small"
+							fill="outline"
+							(click)="editarCandidato(item)"
+							[attr.data-testid]="'btn-editar-candidato-' + item.id"
+						>
+							<ion-icon slot="start" name="create-outline"></ion-icon>
+							Editar
+						</ion-button>
+						<ion-button
+							size="small"
+							fill="outline"
+							color="danger"
+							(click)="confirmarExclusaoCandidato(item)"
+							[attr.data-testid]="'btn-excluir-candidato-' + item.id"
+						>
+							<ion-icon slot="start" name="trash-outline"></ion-icon>
+							Excluir
+						</ion-button>
+					</div>
+					<!--acoes-linha-->
+				</article>
+				<!--item-cadastro-->
+				}
+			</div>
+			<!--lista-cadastros-->
+			} @else {
+			<div class="lista-cadastros" data-testid="lista-partidos">
+				@for (partido of partidos(); track partido.id) {
+				<article class="cartao-base item-partido">
+					<span class="badge-numero">{{ partido.numero }}</span>
+					<div class="item-info">
+						<h3>{{ partido.sigla }}</h3>
+						<p class="texto-suave">{{ partido.nome }}</p>
+					</div>
+					<!--item-info-->
+				</article>
+				<!--item-partido-->
+				}
+			</div>
+			<!--lista-cadastros-->
+			} @if (aba() !== 'partidos' && totalRegistros() > 0) {
+			<div class="paginacao" data-testid="paginacao-cadastros">
+				<ion-button
+					size="small"
+					fill="outline"
+					[disabled]="paginaAtual() <= 1"
+					(click)="mudarPagina(-1)"
+				>
+					<ion-icon slot="start" name="chevron-back-outline"></ion-icon>
+					Anterior
+				</ion-button>
+				<span class="texto-suave">
+					Página {{ paginaAtual() }} de {{ totalPaginas() }} ({{ totalRegistros() }} registros)
+				</span>
+				<ion-button
+					size="small"
+					fill="outline"
+					[disabled]="paginaAtual() >= totalPaginas()"
+					(click)="mudarPagina(1)"
+				>
+					Próxima
+					<ion-icon slot="end" name="chevron-forward-outline"></ion-icon>
+				</ion-button>
+			</div>
+			<!--paginacao-->
+			}
+		</app-estado-tela>
+	</div>
+	<!--pagina-container-->
+</ion-content>
