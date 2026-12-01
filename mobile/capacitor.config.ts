@@ -8,6 +8,12 @@ const config: CapacitorConfig = {
 		androidScheme: 'http',
 		cleartext: true,
 	},
+	plugins: {
+		SystemBars: {
+			insetsHandling: 'native',
+			style: 'LIGHT',
+		},
+	},
 };
 
 export default config;
