@@ -15,27 +15,29 @@
 
 		<div class="cartao-base login-card">
 			@if (avisoSessao()) {
-			<div class="alerta-inline alerta-inline--aviso" role="status" data-testid="aviso-sessao">
-				{{ avisoSessao() }}
-			</div>
-			<!--alerta-inline-->
-			} @if (erroLogin()) {
-			<div class="alerta-inline alerta-inline--erro" role="alert" data-testid="erro-login">
-				<p class="erro-texto">{{ erroLogin() }}</p>
-				@if (ehErroRede()) {
-				<ion-button size="small" fill="outline" color="danger" (click)="abrirServidor()">
-					Configurar servidor
-				</ion-button>
-				}
-			</div>
-			<!--alerta-inline-->
+				<div class="alerta-inline alerta-inline--aviso" role="status" data-testid="aviso-sessao">
+					{{ avisoSessao() }}
+				</div>
+				<!--alerta-inline-->
+			}
+			@if (erroLogin()) {
+				<div class="alerta-inline alerta-inline--erro" role="alert" data-testid="erro-login">
+					<p class="erro-texto">{{ erroLogin() }}</p>
+					@if (ehErroRede()) {
+						<ion-button size="small" fill="outline" color="danger" (click)="abrirServidor()">
+							Configurar servidor
+						</ion-button>
+					}
+				</div>
+				<!--alerta-inline-->
 			}
 
 			<form [formGroup]="form" (ngSubmit)="entrar()">
 				<ion-item lines="outline" class="campo-login">
-					<ion-label position="stacked">CPF</ion-label>
 					<ion-input
 						name="cpf"
+						label="CPF"
+						labelPlacement="stacked"
 						formControlName="cpf"
 						type="text"
 						inputmode="numeric"
@@ -47,9 +49,10 @@
 				</ion-item>
 
 				<ion-item lines="outline" class="campo-login">
-					<ion-label position="stacked">Senha</ion-label>
 					<ion-input
 						name="senha"
+						label="Senha"
+						labelPlacement="stacked"
 						formControlName="senha"
 						type="password"
 						placeholder="Digite sua senha…"
@@ -67,10 +70,11 @@
 					data-testid="btn-entrar"
 				>
 					@if (entrando()) {
-					<ion-spinner slot="start" name="dots"></ion-spinner>
+						<ion-spinner slot="start" name="dots"></ion-spinner>
 					} @else {
-					<ion-icon slot="start" name="log-in-outline" aria-hidden="true"></ion-icon>
-					} Entrar
+						<ion-icon slot="start" name="log-in-outline" aria-hidden="true"></ion-icon>
+					}
+					Entrar
 				</ion-button>
 			</form>
 		</div>

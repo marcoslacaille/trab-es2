@@ -10,19 +10,22 @@
 			<div>
 				<h2 class="titulo-secao">Pleitos registrados</h2>
 				<p class="subtitulo-secao">
-					@if (ehChefe()) { Agende pleitos, gerencie candidaturas e controle abertura e
-					encerramento. } @else if (perfil() === 'ELEITOR') { Acompanhe o status das eleições,
-					acesse a urna e consulte os resultados. } @else { Acompanhe a parcial do seu cargo e o
-					resultado final dos pleitos. }
+					@if (ehChefe()) {
+						Agende pleitos, gerencie candidaturas e controle abertura e encerramento.
+					} @else if (perfil() === 'ELEITOR') {
+						Acompanhe o status das eleições, acesse a urna e consulte os resultados.
+					} @else {
+						Acompanhe a parcial do seu cargo e o resultado final dos pleitos.
+					}
 				</p>
 			</div>
 			<!--bloco-titulo-->
 
 			@if (ehChefe()) {
-			<ion-button size="small" routerLink="/chefe/eleicoes/nova" data-testid="btn-nova-eleicao">
-				<ion-icon slot="start" name="add-outline" aria-hidden="true"></ion-icon>
-				Nova eleição
-			</ion-button>
+				<ion-button size="small" routerLink="/chefe/eleicoes/nova" data-testid="btn-nova-eleicao">
+					<ion-icon slot="start" name="add-outline" aria-hidden="true"></ion-icon>
+					Nova eleição
+				</ion-button>
 			}
 		</div>
 		<!--topo-eleicoes-->
@@ -50,15 +53,15 @@
 		<!--filtro-wrapper-->
 
 		@if (erroAcao(); as falha) {
-		<div
-			class="alerta-inline alerta-inline--erro"
-			role="alert"
-			aria-live="polite"
-			data-testid="erro-acao-eleicao"
-		>
-			<strong>{{ falha.codigo }}:</strong> {{ falha.mensagem }}
-		</div>
-		<!--alerta-inline-->
+			<div
+				class="alerta-inline alerta-inline--erro"
+				role="alert"
+				aria-live="polite"
+				data-testid="erro-acao-eleicao"
+			>
+				<strong>{{ falha.codigo }}:</strong> {{ falha.mensagem }}
+			</div>
+			<!--alerta-inline-->
 		}
 
 		<app-estado-tela
@@ -76,12 +79,12 @@
 		>
 			<div class="lista-eleicoes" data-testid="lista-eleicoes">
 				@for (eleicao of eleicoes(); track eleicao.id) {
-				<app-cartao-eleicao
-					[eleicao]="eleicao"
-					[perfil]="perfil()"
-					[ocupado]="acaoEmAndamentoId() === eleicao.id"
-					(acao)="tratarAcao(eleicao, $event)"
-				></app-cartao-eleicao>
+					<app-cartao-eleicao
+						[eleicao]="eleicao"
+						[perfil]="perfil()"
+						[ocupado]="acaoEmAndamentoId() === eleicao.id"
+						(acao)="tratarAcao(eleicao, $event)"
+					></app-cartao-eleicao>
 				}
 			</div>
 			<!--lista-eleicoes-->

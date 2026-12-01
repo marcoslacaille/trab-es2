@@ -45,10 +45,15 @@ export function extrairOrigemUrl(url: string): string | null {
 export class ApiConfigService {
 	private readonly http = inject(HttpClient);
 	private readonly urlSignal = signal<string>(environment.defaultApiUrl);
-	private readonly listenersTroca = new Set<() => void>();
+	private readonly listenersTroca = new Set<(novaUrl: string) => void>();
+	private geracaoServidor = 0;
 
 	readonly apiUrl = this.urlSignal.asReadonly();
 	readonly origemApi = computed(() => extrairOrigemUrl(this.urlSignal()));
+
+	geracaoAtual(): number {
+		return this.geracaoServidor;
+	}
 
 	async carregarDoDispositivo(): Promise<void> {
 		try {
@@ -69,7 +74,7 @@ export class ApiConfigService {
 		return `${this.urlSignal()}/api/v1${sufixo}`;
 	}
 
-	aoTrocarServidor(callback: () => void): () => void {
+	aoTrocarServidor(callback: (novaUrl: string) => void): () => void {
 		this.listenersTroca.add(callback);
 		return () => this.listenersTroca.delete(callback);
 	}
@@ -79,19 +84,17 @@ export class ApiConfigService {
 		if (!normalizada) {
 			throw new Error('Informe um endereço válido começando com http:// ou https://.');
 		}
-		const mudou = normalizada !== this.urlSignal();
-		this.urlSignal.set(normalizada);
-		await Preferences.set({ key: CHAVE_API_URL, value: normalizada });
-		if (mudou) {
-			for (const listener of this.listenersTroca) {
-				listener();
-			}
+		if (normalizada === this.urlSignal()) {
+			return normalizada;
 		}
+		// Persiste antes de publicar a nova URL para não expor o token anterior durante o await ou em caso de falha.
+		await Preferences.set({ key: CHAVE_API_URL, value: normalizada });
+		this.geracaoServidor += 1;
+		for (const listener of this.listenersTroca) {
+			listener(normalizada);
+		}
+		this.urlSignal.set(normalizada);
 		return normalizada;
-	}
-
-	async restaurarPadrao(): Promise<string> {
-		return this.salvarUrl(environment.defaultApiUrl);
 	}
 
 	async testarConexao(bruta?: string): Promise<ResultadoTesteServidor> {

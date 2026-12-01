@@ -17,7 +17,15 @@
 		<!--visor-digitos-->
 
 		<div class="urna-feedback" aria-live="polite">
-			@if (candidatoEncontrado(); as cand) {
+			@if (numeroComZeroInicial()) {
+				<div class="urna-aviso-invalido" data-testid="urna-aviso-invalido">
+					<strong>Número inválido</strong>
+					<span
+						>Números para {{ nomeCargo() }} não podem começar com 0. Use CORRIGE ou apague.</span
+					>
+				</div>
+				<!--urna-aviso-invalido-->
+			} @else if (candidatoEncontrado(); as cand) {
 				<div class="urna-candidato-preview">
 					<strong>{{ cand.nome_urna }}</strong>
 					<span>Partido: {{ cand.partido_sigla }} · Nº {{ cand.numero }}</span>
@@ -99,7 +107,7 @@
 			<ion-button
 				class="btn-urna-confirma"
 				color="success"
-				[disabled]="ocupado() || !numeroCompleto()"
+				[disabled]="ocupado() || !numeroValido()"
 				(click)="enviarNumero()"
 				data-testid="btn-urna-registrar"
 			>

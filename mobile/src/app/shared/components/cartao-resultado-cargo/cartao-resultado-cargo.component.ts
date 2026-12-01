@@ -48,4 +48,16 @@ export class CartaoResultadoCargoComponent {
 	formatarContagem(valor: number): string {
 		return formatarNumeroBr(valor);
 	}
+
+	formatarPercentual(percentualTexto: string): string {
+		const limpo = percentualTexto.trim();
+		const numerico = Number.parseFloat(limpo);
+		if (Number.isNaN(numerico)) {
+			return `${limpo.replace('.', ',')}%`;
+		}
+		return `${numerico.toLocaleString('pt-BR', {
+			minimumFractionDigits: 2,
+			maximumFractionDigits: 2,
+		})}%`;
+	}
 }

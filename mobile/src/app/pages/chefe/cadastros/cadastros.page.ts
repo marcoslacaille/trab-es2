@@ -1,3 +1,4 @@
+import type { OnDestroy } from '@angular/core';
 import { Component, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -29,8 +30,10 @@ import {
 	searchOutline,
 	trashOutline,
 } from 'ionicons/icons';
+import type { Subscription } from 'rxjs';
 import { finalize } from 'rxjs';
 
+import { SessionService } from '../../../core/auth/session.service';
 import type { ErroApi } from '../../../core/errors/error-mapper.service';
 import { ErrorMapperService } from '../../../core/errors/error-mapper.service';
 import type { TelaComAlteracoesPendentes } from '../../../core/guards/alteracoes-nao-salvas.guard';
@@ -53,10 +56,12 @@ import { EstadoTelaComponent } from '../../../shared/components/estado-tela/esta
 import { ModalServidorComponent } from '../../../shared/components/modal-servidor/modal-servidor.component';
 import {
 	apenasDigitos,
+	cpfValido,
 	focarPrimeiroCampoInvalido,
 	formatarCpf,
 	formatarDataBr,
 	formatarDataHoraBr,
+	tituloEleitorValido,
 } from '../../../shared/utils/validadores.util';
 
 type AbaCadastro = 'eleitores' | 'candidatos' | 'partidos';
@@ -83,10 +88,11 @@ type AbaCadastro = 'eleitores' | 'candidatos' | 'partidos';
 		ReactiveFormsModule,
 	],
 })
-export class CadastrosPage implements ViewWillEnter, TelaComAlteracoesPendentes {
+export class CadastrosPage implements ViewWillEnter, OnDestroy, TelaComAlteracoesPendentes {
 	private readonly fb = inject(FormBuilder);
 	private readonly route = inject(ActivatedRoute);
 	private readonly router = inject(Router);
+	private readonly session = inject(SessionService);
 	private readonly eleitorService = inject(EleitorService);
 	private readonly candidatoService = inject(CandidatoService);
 	private readonly partidoService = inject(PartidoService);
@@ -118,6 +124,11 @@ export class CadastrosPage implements ViewWillEnter, TelaComAlteracoesPendentes 
 	readonly exibirForm = signal(false);
 	readonly editandoEleitor = signal<EleitorResposta | null>(null);
 	readonly editandoCandidato = signal<CandidatoResposta | null>(null);
+
+	private subLista: Subscription | null = null;
+	private subDetalhe: Subscription | null = null;
+	private geracaoLista = 0;
+	private readonly removerListenerSessao: () => void;
 
 	readonly totalPaginas = computed(() =>
 		Math.max(1, Math.ceil(this.totalRegistros() / this.tamanhoPagina)),
@@ -180,11 +191,26 @@ export class CadastrosPage implements ViewWillEnter, TelaComAlteracoesPendentes 
 			searchOutline,
 			trashOutline,
 		});
+		this.removerListenerSessao = this.session.aoLimparSessao(() => {
+			this.cancelarRequisicoes();
+			this.fecharFormulariosEDetalhes();
+			this.eleitores.set([]);
+			this.candidatos.set([]);
+			this.partidos.set([]);
+			this.totalRegistros.set(0);
+			this.erroLista.set(null);
+			this.carregando.set(false);
+		});
+	}
+
+	ngOnDestroy(): void {
+		this.cancelarRequisicoes();
+		this.removerListenerSessao();
 	}
 
 	@HostListener('window:beforeunload', ['$event'])
 	avisarAntesDeDescarregar(evento: BeforeUnloadEvent): void {
-		if (this.temAlteracoesNaoSalvas()) {
+		if (this.session.estaAutenticado() && this.temAlteracoesNaoSalvas()) {
 			evento.preventDefault();
 		}
 	}
@@ -215,7 +241,7 @@ export class CadastrosPage implements ViewWillEnter, TelaComAlteracoesPendentes 
 		if (Number.isInteger(paginaParam) && paginaParam >= 1) {
 			this.paginaAtual.set(paginaParam);
 		}
-		this.carregarAbaAtual();
+		this.carregarConsultaAtual();
 	}
 
 	alterarAba(valor: string | number | undefined): void {
@@ -229,9 +255,11 @@ export class CadastrosPage implements ViewWillEnter, TelaComAlteracoesPendentes 
 		) {
 			return;
 		}
+		this.cancelarRequisicoes();
 		this.aba.set(nova);
 		this.buscaTexto.set('');
 		this.paginaAtual.set(1);
+		this.totalRegistros.set(0);
 		this.fecharFormulariosEDetalhes();
 		this.sincronizarUrl();
 		this.carregarAbaAtual();
@@ -247,18 +275,7 @@ export class CadastrosPage implements ViewWillEnter, TelaComAlteracoesPendentes 
 		this.detalheEleitor.set(null);
 		this.detalheCandidato.set(null);
 		this.sincronizarUrl();
-
-		// Busca por "#ID" consulta diretamente a rota GET /{recurso}/{id}, útil para localizar ou testar 404.
-		const termo = this.buscaTexto().trim();
-		if (termo.startsWith('#')) {
-			const idNumerico = Number(termo.slice(1));
-			if (Number.isInteger(idNumerico) && idNumerico > 0) {
-				this.buscarPorId(idNumerico);
-				return;
-			}
-		}
-
-		this.carregarAbaAtual();
+		this.carregarConsultaAtual();
 	}
 
 	limparBusca(): void {
@@ -281,16 +298,27 @@ export class CadastrosPage implements ViewWillEnter, TelaComAlteracoesPendentes 
 	}
 
 	carregarAbaAtual(eventoRefresher?: CustomEvent): void {
+		if (!this.session.estaAutenticado()) {
+			(eventoRefresher?.target as HTMLIonRefresherElement | undefined)?.complete();
+			return;
+		}
+		this.subLista?.unsubscribe();
+		this.geracaoLista += 1;
+		const geracao = this.geracaoLista;
+		const abaAtual = this.aba();
+
 		this.carregando.set(true);
 		this.erroLista.set(null);
 
 		const finalizar = () => {
-			this.carregando.set(false);
+			if (geracao === this.geracaoLista) {
+				this.carregando.set(false);
+			}
 			(eventoRefresher?.target as HTMLIonRefresherElement | undefined)?.complete();
 		};
 
-		if (this.aba() === 'eleitores') {
-			this.eleitorService
+		if (abaAtual === 'eleitores') {
+			this.subLista = this.eleitorService
 				.listar({
 					nome: this.buscaTexto().trim() || undefined,
 					pagina: this.paginaAtual(),
@@ -299,10 +327,24 @@ export class CadastrosPage implements ViewWillEnter, TelaComAlteracoesPendentes 
 				.pipe(finalize(finalizar))
 				.subscribe({
 					next: (pagina) => {
+						if (
+							geracao !== this.geracaoLista ||
+							this.aba() !== 'eleitores' ||
+							!this.session.estaAutenticado()
+						) {
+							return;
+						}
+						if (pagina.itens.length === 0 && pagina.total > 0 && this.paginaAtual() > 1) {
+							this.ajustarParaUltimaPaginaValida(pagina.total);
+							return;
+						}
 						this.eleitores.set(pagina.itens);
 						this.totalRegistros.set(pagina.total);
 					},
 					error: (err: unknown) => {
+						if (geracao !== this.geracaoLista || !this.session.estaAutenticado()) {
+							return;
+						}
 						this.eleitores.set([]);
 						this.erroLista.set(this.errorMapper.mapear(err));
 					},
@@ -310,8 +352,8 @@ export class CadastrosPage implements ViewWillEnter, TelaComAlteracoesPendentes 
 			return;
 		}
 
-		if (this.aba() === 'candidatos') {
-			this.candidatoService
+		if (abaAtual === 'candidatos') {
+			this.subLista = this.candidatoService
 				.listar({
 					nome: this.buscaTexto().trim() || undefined,
 					pagina: this.paginaAtual(),
@@ -320,10 +362,24 @@ export class CadastrosPage implements ViewWillEnter, TelaComAlteracoesPendentes 
 				.pipe(finalize(finalizar))
 				.subscribe({
 					next: (pagina) => {
+						if (
+							geracao !== this.geracaoLista ||
+							this.aba() !== 'candidatos' ||
+							!this.session.estaAutenticado()
+						) {
+							return;
+						}
+						if (pagina.itens.length === 0 && pagina.total > 0 && this.paginaAtual() > 1) {
+							this.ajustarParaUltimaPaginaValida(pagina.total);
+							return;
+						}
 						this.candidatos.set(pagina.itens);
 						this.totalRegistros.set(pagina.total);
 					},
 					error: (err: unknown) => {
+						if (geracao !== this.geracaoLista || !this.session.estaAutenticado()) {
+							return;
+						}
 						this.candidatos.set([]);
 						this.erroLista.set(this.errorMapper.mapear(err));
 					},
@@ -331,15 +387,25 @@ export class CadastrosPage implements ViewWillEnter, TelaComAlteracoesPendentes 
 			return;
 		}
 
-		this.partidoService
+		this.subLista = this.partidoService
 			.listar()
 			.pipe(finalize(finalizar))
 			.subscribe({
 				next: (lista) => {
+					if (
+						geracao !== this.geracaoLista ||
+						this.aba() !== 'partidos' ||
+						!this.session.estaAutenticado()
+					) {
+						return;
+					}
 					this.partidos.set(lista);
 					this.totalRegistros.set(lista.length);
 				},
 				error: (err: unknown) => {
+					if (geracao !== this.geracaoLista || !this.session.estaAutenticado()) {
+						return;
+					}
 					this.partidos.set([]);
 					this.erroLista.set(this.errorMapper.mapear(err));
 				},
@@ -378,16 +444,26 @@ export class CadastrosPage implements ViewWillEnter, TelaComAlteracoesPendentes 
 
 	verDetalheEleitor(id: number): void {
 		this.erroAcao.set(null);
-		this.eleitorService.obterPorId(id).subscribe({
-			next: (dados) => this.detalheEleitor.set(dados),
+		this.subDetalhe?.unsubscribe();
+		this.subDetalhe = this.eleitorService.obterPorId(id).subscribe({
+			next: (dados) => {
+				if (this.aba() === 'eleitores' && this.session.estaAutenticado()) {
+					this.detalheEleitor.set(dados);
+				}
+			},
 			error: (err: unknown) => this.erroAcao.set(this.errorMapper.mapear(err)),
 		});
 	}
 
 	verDetalheCandidato(id: number): void {
 		this.erroAcao.set(null);
-		this.candidatoService.obterPorId(id).subscribe({
-			next: (dados) => this.detalheCandidato.set(dados),
+		this.subDetalhe?.unsubscribe();
+		this.subDetalhe = this.candidatoService.obterPorId(id).subscribe({
+			next: (dados) => {
+				if (this.aba() === 'candidatos' && this.session.estaAutenticado()) {
+					this.detalheCandidato.set(dados);
+				}
+			},
 			error: (err: unknown) => this.erroAcao.set(this.errorMapper.mapear(err)),
 		});
 	}
@@ -447,6 +523,25 @@ export class CadastrosPage implements ViewWillEnter, TelaComAlteracoesPendentes 
 
 		const atual = this.editandoEleitor();
 		if (!atual) {
+			const camposInvalidos: Record<string, string> = {};
+			if (!cpfValido(v.cpf)) {
+				camposInvalidos['cpf'] = 'Informe um CPF válido com 11 dígitos.';
+			}
+			if (!tituloEleitorValido(v.titulo_eleitor)) {
+				camposInvalidos['titulo_eleitor'] = 'O título de eleitor deve ter exatamente 12 dígitos.';
+			}
+			if (Object.keys(camposInvalidos).length > 0) {
+				this.salvando.set(false);
+				this.erroForm.set({
+					status: 422,
+					codigo: 'DADOS_INVALIDOS',
+					mensagem: 'Corrija os campos destacados antes de cadastrar o eleitor.',
+					detalhes: {},
+					campos: camposInvalidos,
+					ehErroRede: false,
+				});
+				return;
+			}
 			const payload: NovoEleitor = {
 				nome: v.nome.trim(),
 				cpf: apenasDigitos(v.cpf),
@@ -512,6 +607,18 @@ export class CadastrosPage implements ViewWillEnter, TelaComAlteracoesPendentes 
 
 		const atual = this.editandoCandidato();
 		if (!atual) {
+			if (!cpfValido(v.cpf)) {
+				this.salvando.set(false);
+				this.erroForm.set({
+					status: 422,
+					codigo: 'DADOS_INVALIDOS',
+					mensagem: 'Corrija os campos destacados antes de cadastrar o candidato.',
+					detalhes: {},
+					campos: { cpf: 'Informe um CPF válido com 11 dígitos.' },
+					ehErroRede: false,
+				});
+				return;
+			}
 			const payload: NovoCandidato = {
 				nome: v.nome.trim(),
 				nome_urna: v.nome_urna.trim(),
@@ -652,9 +759,37 @@ export class CadastrosPage implements ViewWillEnter, TelaComAlteracoesPendentes 
 		});
 		await modal.present();
 		const { role } = await modal.onWillDismiss();
-		if (role === 'saved') {
-			this.carregarAbaAtual();
+		if (role === 'saved' && this.session.estaAutenticado()) {
+			this.carregarConsultaAtual();
 		}
+	}
+
+	private carregarConsultaAtual(): void {
+		// Busca por "#ID" consulta diretamente a rota GET /{recurso}/{id}, útil para localizar ou testar 404.
+		const termo = this.buscaTexto().trim();
+		if (termo.startsWith('#') && this.aba() !== 'partidos') {
+			const idNumerico = Number(termo.slice(1));
+			if (Number.isInteger(idNumerico) && idNumerico > 0) {
+				this.buscarPorId(idNumerico);
+				return;
+			}
+		}
+		this.carregarAbaAtual();
+	}
+
+	private ajustarParaUltimaPaginaValida(total: number): void {
+		const ultimaValida = Math.max(1, Math.ceil(total / this.tamanhoPagina));
+		this.paginaAtual.set(ultimaValida);
+		this.sincronizarUrl();
+		this.carregarAbaAtual();
+	}
+
+	private cancelarRequisicoes(): void {
+		this.geracaoLista += 1;
+		this.subLista?.unsubscribe();
+		this.subLista = null;
+		this.subDetalhe?.unsubscribe();
+		this.subDetalhe = null;
 	}
 
 	private sincronizarUrl(): void {
@@ -672,20 +807,43 @@ export class CadastrosPage implements ViewWillEnter, TelaComAlteracoesPendentes 
 	}
 
 	private buscarPorId(id: number): void {
+		if (!this.session.estaAutenticado()) {
+			return;
+		}
+		this.subLista?.unsubscribe();
+		this.geracaoLista += 1;
+		const geracao = this.geracaoLista;
+
 		this.carregando.set(true);
 		this.erroLista.set(null);
 
 		if (this.aba() === 'eleitores') {
-			this.eleitorService
+			this.subLista = this.eleitorService
 				.obterPorId(id)
-				.pipe(finalize(() => this.carregando.set(false)))
+				.pipe(
+					finalize(() => {
+						if (geracao === this.geracaoLista) {
+							this.carregando.set(false);
+						}
+					}),
+				)
 				.subscribe({
 					next: (item) => {
+						if (
+							geracao !== this.geracaoLista ||
+							this.aba() !== 'eleitores' ||
+							!this.session.estaAutenticado()
+						) {
+							return;
+						}
 						this.eleitores.set([item]);
 						this.totalRegistros.set(1);
 						this.detalheEleitor.set(item);
 					},
 					error: (err: unknown) => {
+						if (geracao !== this.geracaoLista || !this.session.estaAutenticado()) {
+							return;
+						}
 						this.eleitores.set([]);
 						this.totalRegistros.set(0);
 						this.erroLista.set(this.errorMapper.mapear(err));
@@ -695,16 +853,32 @@ export class CadastrosPage implements ViewWillEnter, TelaComAlteracoesPendentes 
 		}
 
 		if (this.aba() === 'candidatos') {
-			this.candidatoService
+			this.subLista = this.candidatoService
 				.obterPorId(id)
-				.pipe(finalize(() => this.carregando.set(false)))
+				.pipe(
+					finalize(() => {
+						if (geracao === this.geracaoLista) {
+							this.carregando.set(false);
+						}
+					}),
+				)
 				.subscribe({
 					next: (item) => {
+						if (
+							geracao !== this.geracaoLista ||
+							this.aba() !== 'candidatos' ||
+							!this.session.estaAutenticado()
+						) {
+							return;
+						}
 						this.candidatos.set([item]);
 						this.totalRegistros.set(1);
 						this.detalheCandidato.set(item);
 					},
 					error: (err: unknown) => {
+						if (geracao !== this.geracaoLista || !this.session.estaAutenticado()) {
+							return;
+						}
 						this.candidatos.set([]);
 						this.totalRegistros.set(0);
 						this.erroLista.set(this.errorMapper.mapear(err));

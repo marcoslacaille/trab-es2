@@ -23,6 +23,24 @@
     gap: 12px;
 }
 
+.seletor-candidato-busca{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.campo-busca-cand{
+    flex: 1;
+}
+
+.paginacao-seletor{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
 .lista-candidaturas{
     display: flex;
     flex-direction: column;

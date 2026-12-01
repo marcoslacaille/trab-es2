@@ -7,87 +7,97 @@
 
 	<div class="pagina-container">
 		@if (eleicoes().length > 0) {
-		<section class="cartao-base seletor-pleito">
-			<ion-item lines="none" class="item-select">
-				<ion-select
-					label="Eleição para votação"
-					labelPlacement="stacked"
-					interface="popover"
-					[value]="eleicaoSelecionadaId()"
-					(ionChange)="aoTrocarEleicao($event.detail.value)"
-					data-testid="select-eleicao-votacao"
-				>
-					@for (eleicao of eleicoes(); track eleicao.id) {
-					<ion-select-option [value]="eleicao.id">
-						{{ eleicao.descricao }} ({{ rotuloStatus[eleicao.status] }})
-					</ion-select-option>
-					}
-				</ion-select>
-			</ion-item>
+			<section class="cartao-base seletor-pleito">
+				<ion-item lines="none" class="item-select">
+					<ion-select
+						label="Eleição para votação"
+						labelPlacement="stacked"
+						interface="popover"
+						[value]="eleicaoSelecionadaId()"
+						(ionChange)="aoTrocarEleicao($event.detail.value)"
+						data-testid="select-eleicao-votacao"
+					>
+						@for (eleicao of eleicoes(); track eleicao.id) {
+							<ion-select-option [value]="eleicao.id">
+								{{ eleicao.descricao }} ({{ rotuloStatus[eleicao.status] }})
+							</ion-select-option>
+						}
+					</ion-select>
+				</ion-item>
 
-			<div class="acoes-linha">
+				<div class="acoes-linha">
+					<ion-button
+						size="small"
+						fill="outline"
+						[disabled]="carregandoCedula()"
+						(click)="carregarCedula()"
+						data-testid="btn-abrir-cedula"
+					>
+						<ion-icon slot="start" name="refresh-outline" aria-hidden="true"></ion-icon>
+						Carregar cédula
+					</ion-button>
+				</div>
+				<!--acoes-linha-->
+			</section>
+			<!--seletor-pleito-->
+		}
+		@if (comprovante(); as recibo) {
+			<section
+				class="cartao-base cartao-comprovante"
+				role="status"
+				aria-live="polite"
+				data-testid="comprovante-voto"
+			>
+				<div class="cabecalho-comprovante">
+					<ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
+					<div>
+						<h2>{{ recibo.mensagem }}</h2>
+						<p class="texto-suave">
+							Cargo: <strong>{{ rotuloCargo[recibo.cargo] }}</strong> • Eleição #{{
+								recibo.eleicao_id
+							}}
+						</p>
+					</div>
+					<!--texto-comprovante-->
+				</div>
+				<!--cabecalho-comprovante-->
+				<p class="nota-sigilo">
+					Por garantia de sigilo do voto, este comprovante confirma apenas a sua participação no
+					cargo e não registra sua escolha.
+				</p>
+			</section>
+			<!--cartao-comprovante-->
+		}
+		@if (avisoReconciliacao(); as aviso) {
+			<div
+				class="alerta-inline alerta-inline--aviso"
+				role="status"
+				aria-live="polite"
+				data-testid="aviso-reconciliacao"
+			>
+				{{ aviso }}
+			</div>
+			<!--alerta-inline-->
+		}
+		@if (erroVoto() && !previaAtual() && !cargoAtivo(); as _) {
+			<div class="alerta-inline alerta-inline--erro" role="alert" data-testid="erro-voto-geral">
+				<strong>{{ erroVoto()!.codigo }}:</strong> {{ erroVoto()!.mensagem }}
+			</div>
+			<!--alerta-inline-->
+		}
+		@if (erroCedula() && statusNaRespostaErro() === 'ENCERRADA') {
+			<div class="alerta-inline alerta-inline--info atalho-resultado">
+				<p>Esta eleição já foi encerrada. Você pode consultar a apuração oficial.</p>
 				<ion-button
 					size="small"
-					fill="outline"
-					[disabled]="carregandoCedula()"
-					(click)="carregarCedula()"
-					data-testid="btn-abrir-cedula"
+					(click)="verResultadoFinal()"
+					data-testid="btn-ver-resultado-apos-encerrada"
 				>
-					<ion-icon slot="start" name="refresh-outline" aria-hidden="true"></ion-icon>
-					Carregar cédula
+					<ion-icon slot="start" name="trophy-outline" aria-hidden="true"></ion-icon>
+					Consultar resultado final
 				</ion-button>
 			</div>
-			<!--acoes-linha-->
-		</section>
-		<!--seletor-pleito-->
-		} @if (comprovante(); as recibo) {
-		<section
-			class="cartao-base cartao-comprovante"
-			role="status"
-			aria-live="polite"
-			data-testid="comprovante-voto"
-		>
-			<div class="cabecalho-comprovante">
-				<ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
-				<div>
-					<h2>{{ recibo.mensagem }}</h2>
-					<p class="texto-suave">
-						Cargo: <strong>{{ rotuloCargo[recibo.cargo] }}</strong> • Eleição #{{
-						recibo.eleicao_id }}
-					</p>
-				</div>
-				<!--texto-comprovante-->
-			</div>
-			<!--cabecalho-comprovante-->
-			<p class="nota-sigilo">
-				Por garantia de sigilo do voto, este comprovante confirma apenas a sua participação no cargo e
-				não registra sua escolha.
-			</p>
-		</section>
-		<!--cartao-comprovante-->
-		} @if (avisoReconciliacao(); as aviso) {
-		<div
-			class="alerta-inline alerta-inline--aviso"
-			role="status"
-			aria-live="polite"
-			data-testid="aviso-reconciliacao"
-		>
-			{{ aviso }}
-		</div>
-		<!--alerta-inline-->
-		} @if (erroCedula() && statusNaRespostaErro() === 'ENCERRADA') {
-		<div class="alerta-inline alerta-inline--info atalho-resultado">
-			<p>Esta eleição já foi encerrada. Você pode consultar a apuração oficial.</p>
-			<ion-button
-				size="small"
-				(click)="verResultadoFinal()"
-				data-testid="btn-ver-resultado-apos-encerrada"
-			>
-				<ion-icon slot="start" name="trophy-outline" aria-hidden="true"></ion-icon>
-				Consultar resultado final
-			</ion-button>
-		</div>
-		<!--atalho-resultado-->
+			<!--atalho-resultado-->
 		}
 
 		<app-estado-tela
@@ -102,185 +112,209 @@
 			(abrirServidor)="abrirServidor()"
 		>
 			@if (previaAtual(); as previa) {
-			<section class="cartao-base cartao-previa" data-testid="previa-voto">
-				<div class="topo-previa">
-					<div>
-						<span class="etiqueta-etapa">Etapa 2 de 2 • Conferência</span>
-						<h2 class="titulo-secao">{{ rotuloCargo[previa.cargo] }}</h2>
-					</div>
-					<!--titulo-previa-->
-					<span class="relogio-previa" data-testid="contador-previa">
-						<ion-icon name="time-outline" aria-hidden="true"></ion-icon>
-						{{ contadorFormatado() }}
-					</span>
-				</div>
-				<!--topo-previa-->
-
-				<div class="quadro-escolha">
-					@if (previa.tipo_voto === 'NOMINAL' && previa.candidato) {
-					<span class="tipo-badge tipo-badge--nominal">VOTO NOMINAL</span>
-					<div class="dados-candidato-previa">
-						<span class="badge-numero">{{ previa.candidato.numero }}</span>
+				<section class="cartao-base cartao-previa" data-testid="previa-voto">
+					<div class="topo-previa">
 						<div>
-							<h3>{{ previa.candidato.nome_urna }}</h3>
-							<p class="texto-suave">Partido: {{ previa.candidato.partido_sigla }}</p>
+							<span class="etiqueta-etapa">Etapa 2 de 2 • Conferência</span>
+							<h2 class="titulo-secao">{{ rotuloCargo[previa.cargo] }}</h2>
 						</div>
-						<!--nome-previa-->
+						<!--titulo-previa-->
+						<span class="relogio-previa" data-testid="contador-previa">
+							<ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+							{{ contadorFormatado() }}
+						</span>
 					</div>
-					<!--dados-candidato-previa-->
-					} @else if (previa.tipo_voto === 'BRANCO') {
-					<span class="tipo-badge tipo-badge--branco">VOTO EM BRANCO</span>
-					<p class="texto-suave">Você selecionou votar em branco para este cargo.</p>
-					} @else {
-					<span class="tipo-badge tipo-badge--nulo">VOTO NULO</span>
-					<p class="texto-suave">
-						O número digitado não corresponde a nenhum candidato neste cargo.
-					</p>
-					}
-				</div>
-				<!--quadro-escolha-->
+					<!--topo-previa-->
 
-				<p class="texto-suave">{{ previa.mensagem }}</p>
-
-				@if (erroVoto(); as falha) {
-				<div
-					class="alerta-inline alerta-inline--erro"
-					role="alert"
-					data-testid="erro-confirmacao-voto"
-				>
-					<strong>{{ falha.codigo }}:</strong> {{ falha.mensagem }}
-				</div>
-				<!--alerta-inline-->
-				}
-
-				<div class="acoes-linha">
-					<ion-button
-						color="success"
-						[disabled]="processandoVoto()"
-						(click)="confirmarVoto()"
-						data-testid="btn-confirmar-voto-final"
-					>
-						@if (processandoVoto()) {
-						<ion-spinner name="crescent" slot="start"></ion-spinner>
-						Confirmando… } @else { {{ podeReenviarConfirmacao() ? 'Reenviar confirmação' :
-						'Confirmar voto' }} }
-					</ion-button>
-
-					<ion-button
-						fill="outline"
-						color="warning"
-						[disabled]="processandoVoto()"
-						(click)="corrigirPrevia()"
-						data-testid="btn-corrigir-previa"
-					>
-						Corrigir
-					</ion-button>
-				</div>
-				<!--acoes-linha-->
-			</section>
-			<!--cartao-previa-->
-			} @else if (cargoAtivo(); as cargo) {
-			<section class="bloco-teclado">
-				<div class="barra-voltar">
-					<ion-button fill="clear" size="small" (click)="voltarParaListaCargos()">
-						<ion-icon slot="start" name="arrow-back-outline" aria-hidden="true"></ion-icon>
-						Voltar aos cargos
-					</ion-button>
-					@if (cargo.ja_votou) {
-					<span class="chip-status chip-status--aberta">Já votado</span>
-					}
-				</div>
-				<!--barra-voltar-->
-
-				@if (cargo.ja_votou) {
-				<div class="alerta-inline alerta-inline--aviso">
-					Este cargo já consta como votado. Uma nova tentativa será validada e recusada pela API
-					(409 VOTO_JA_REGISTRADO).
-				</div>
-				<!--alerta-inline-->
-				} @if (erroVoto(); as falha) {
-				<div class="alerta-inline alerta-inline--erro" role="alert" data-testid="erro-registro-voto">
-					<strong>{{ falha.codigo }}:</strong> {{ falha.mensagem }}
-				</div>
-				<!--alerta-inline-->
-				}
-
-				<app-teclado-urna
-					[cargo]="cargo.cargo"
-					[digitosEsperados]="cargo.digitos"
-					[candidatos]="cargo.candidatos"
-					[ocupado]="processandoVoto()"
-					(registrarNumero)="registrarEscolhaNumero($event)"
-					(registrarBranco)="registrarEscolhaBranco()"
-				></app-teclado-urna>
-			</section>
-			<!--bloco-teclado-->
-			} @else if (cedula(); as dadosCedula) {
-			<section class="cartao-base">
-				<h2 class="titulo-secao">Cargos na cédula</h2>
-				<p class="subtitulo-secao">
-					Selecione um cargo para registrar e confirmar seu voto. O voto é sigiloso e definitivo
-					após a confirmação.
-				</p>
-
-				<div class="lista-cargos" data-testid="lista-cargos-cedula">
-					@for (item of dadosCedula.cargos; track item.cargo) {
-					<article class="item-cargo" [attr.data-testid]="'cargo-' + item.cargo">
-						<div class="cargo-info">
-							<div class="linha-titulo-cargo">
-								<h3>{{ rotuloCargo[item.cargo] }}</h3>
-								@if (item.ja_votou) {
-								<span class="chip-status chip-status--aberta">
-									<ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
-									Já votado
-								</span>
-								} @else {
-								<span class="chip-status chip-status--agendada">Pendente</span>
-								}
+					<div class="quadro-escolha">
+						@if (previa.tipo_voto === 'NOMINAL' && previa.candidato) {
+							<span class="tipo-badge tipo-badge--nominal">VOTO NOMINAL</span>
+							<div class="dados-candidato-previa">
+								<span class="badge-numero">{{ previa.candidato.numero }}</span>
+								<div>
+									<h3>{{ previa.candidato.nome_urna }}</h3>
+									<p class="texto-suave">Partido: {{ previa.candidato.partido_sigla }}</p>
+								</div>
+								<!--nome-previa-->
 							</div>
-							<!--linha-titulo-cargo-->
+							<!--dados-candidato-previa-->
+						} @else if (previa.tipo_voto === 'BRANCO') {
+							<span class="tipo-badge tipo-badge--branco">VOTO EM BRANCO</span>
+							<p class="texto-suave">Você selecionou votar em branco para este cargo.</p>
+						} @else {
+							<span class="tipo-badge tipo-badge--nulo">VOTO NULO</span>
 							<p class="texto-suave">
-								{{ item.candidatos.length }} candidato(s) • Número com {{ item.digitos }}
-								dígitos
+								O número digitado não corresponde a nenhum candidato neste cargo.
 							</p>
+						}
+					</div>
+					<!--quadro-escolha-->
+
+					<p class="texto-suave">{{ previa.mensagem }}</p>
+
+					@if (prazoEstimadoEncerrado()) {
+						<div class="alerta-inline alerta-inline--aviso" role="status">
+							O contador local chegou a zero. Você ainda pode tentar confirmar; a API validará o
+							prazo oficial de 5 minutos.
 						</div>
-						<!--cargo-info-->
+						<!--alerta-inline-->
+					}
+
+					@if (erroVoto(); as falha) {
+						<div
+							class="alerta-inline alerta-inline--erro"
+							role="alert"
+							data-testid="erro-confirmacao-voto"
+						>
+							<strong>{{ falha.codigo }}:</strong> {{ falha.mensagem }}
+						</div>
+						<!--alerta-inline-->
+					}
+
+					<div class="acoes-linha">
+						<ion-button
+							color="success"
+							[disabled]="processandoVoto()"
+							(click)="confirmarVoto()"
+							data-testid="btn-confirmar-voto-final"
+						>
+							@if (processandoVoto()) {
+								<ion-spinner name="crescent" slot="start"></ion-spinner>
+								Confirmando…
+							} @else {
+								{{ podeReenviarConfirmacao() ? 'Reenviar confirmação' : 'Confirmar voto' }}
+							}
+						</ion-button>
 
 						<ion-button
-							size="small"
-							[color]="item.ja_votou ? 'medium' : 'success'"
-							[fill]="item.ja_votou ? 'outline' : 'solid'"
-							(click)="selecionarCargo(item)"
-							[attr.data-testid]="'btn-votar-cargo-' + item.cargo"
+							fill="outline"
+							color="warning"
+							[disabled]="processandoVoto()"
+							(click)="corrigirPrevia()"
+							data-testid="btn-corrigir-previa"
 						>
-							<ion-icon slot="start" name="checkbox-outline" aria-hidden="true"></ion-icon>
-							{{ item.ja_votou ? 'Votar novamente' : 'Votar' }}
+							Corrigir
 						</ion-button>
-					</article>
-					<!--item-cargo-->
-					}
-				</div>
-				<!--lista-cargos-->
-			</section>
-			<!--cartao-base-->
+					</div>
+					<!--acoes-linha-->
+				</section>
+				<!--cartao-previa-->
+			} @else if (cargoAtivo(); as cargo) {
+				<section class="bloco-teclado">
+					<div class="barra-voltar">
+						<ion-button fill="clear" size="small" (click)="voltarParaListaCargos()">
+							<ion-icon slot="start" name="arrow-back-outline" aria-hidden="true"></ion-icon>
+							Voltar aos cargos
+						</ion-button>
+						@if (cargo.ja_votou) {
+							<span class="chip-status chip-status--aberta">Já votado</span>
+						}
+					</div>
+					<!--barra-voltar-->
 
-			@if (participacao(); as part) {
-			<section class="cartao-base" data-testid="resumo-participacao">
-				<h2 class="titulo-secao">Sua participação nesta eleição</h2>
-				<p class="subtitulo-secao">
-					Registro de comparecimento por cargo (sem armazenar ou exibir sua escolha).
-				</p>
-				<div class="chips-participacao">
-					@for (item of part.cargos; track item.cargo) {
-					<span class="chip-participacao" [class.chip-participacao--ok]="item.ja_votou">
-						{{ rotuloCargo[item.cargo] }}: {{ item.ja_votou ? 'Votou' : 'Pendente' }}
-					</span>
+					@if (cargo.ja_votou) {
+						<div class="alerta-inline alerta-inline--aviso">
+							Este cargo já consta como votado. Uma nova tentativa será validada e recusada pela
+							API (409 VOTO_JA_REGISTRADO).
+						</div>
+						<!--alerta-inline-->
 					}
-				</div>
-				<!--chips-participacao-->
-			</section>
-			<!--cartao-base-->
-			} }
+					@if (erroVoto(); as falha) {
+						<div
+							class="alerta-inline alerta-inline--erro"
+							role="alert"
+							data-testid="erro-registro-voto"
+						>
+							<strong>{{ falha.codigo }}:</strong> {{ falha.mensagem }}
+						</div>
+						<!--alerta-inline-->
+					}
+
+					<app-teclado-urna
+						[cargo]="cargo.cargo"
+						[digitosEsperados]="cargo.digitos"
+						[candidatos]="cargo.candidatos"
+						[ocupado]="processandoVoto()"
+						(registrarNumero)="registrarEscolhaNumero($event)"
+						(registrarBranco)="registrarEscolhaBranco()"
+					></app-teclado-urna>
+				</section>
+				<!--bloco-teclado-->
+			} @else if (cedula(); as dadosCedula) {
+				<section class="cartao-base">
+					<h2 class="titulo-secao">Cargos na cédula</h2>
+					<p class="subtitulo-secao">
+						Selecione um cargo para registrar e confirmar seu voto. O voto é sigiloso e definitivo
+						após a confirmação.
+					</p>
+
+					<div class="lista-cargos" data-testid="lista-cargos-cedula">
+						@for (item of dadosCedula.cargos; track item.cargo) {
+							<article class="item-cargo" [attr.data-testid]="'cargo-' + item.cargo">
+								<div class="cargo-info">
+									<div class="linha-titulo-cargo">
+										<h3>{{ rotuloCargo[item.cargo] }}</h3>
+										@if (item.ja_votou) {
+											<span class="chip-status chip-status--aberta">
+												<ion-icon
+													name="checkmark-circle-outline"
+													aria-hidden="true"
+												></ion-icon>
+												Já votado
+											</span>
+										} @else {
+											<span class="chip-status chip-status--agendada">Pendente</span>
+										}
+									</div>
+									<!--linha-titulo-cargo-->
+									<p class="texto-suave">
+										{{ item.candidatos.length }} candidato(s) • Número com
+										{{ item.digitos }}
+										dígitos
+									</p>
+								</div>
+								<!--cargo-info-->
+
+								<ion-button
+									size="small"
+									[color]="item.ja_votou ? 'medium' : 'success'"
+									[fill]="item.ja_votou ? 'outline' : 'solid'"
+									(click)="selecionarCargo(item)"
+									[attr.data-testid]="'btn-votar-cargo-' + item.cargo"
+								>
+									<ion-icon
+										slot="start"
+										name="checkbox-outline"
+										aria-hidden="true"
+									></ion-icon>
+									{{ item.ja_votou ? 'Votar novamente' : 'Votar' }}
+								</ion-button>
+							</article>
+							<!--item-cargo-->
+						}
+					</div>
+					<!--lista-cargos-->
+				</section>
+				<!--cartao-base-->
+
+				@if (participacao(); as part) {
+					<section class="cartao-base" data-testid="resumo-participacao">
+						<h2 class="titulo-secao">Sua participação nesta eleição</h2>
+						<p class="subtitulo-secao">
+							Registro de comparecimento por cargo (sem armazenar ou exibir sua escolha).
+						</p>
+						<div class="chips-participacao">
+							@for (item of part.cargos; track item.cargo) {
+								<span class="chip-participacao" [class.chip-participacao--ok]="item.ja_votou">
+									{{ rotuloCargo[item.cargo] }}: {{ item.ja_votou ? 'Votou' : 'Pendente' }}
+								</span>
+							}
+						</div>
+						<!--chips-participacao-->
+					</section>
+					<!--cartao-base-->
+				}
+			}
 		</app-estado-tela>
 	</div>
 	<!--pagina-container-->

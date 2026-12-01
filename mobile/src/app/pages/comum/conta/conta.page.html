@@ -11,83 +11,89 @@
 			(abrirServidor)="abrirServidor()"
 		>
 			@if (usuarioLogado(); as me) {
-			<section class="cartao-base">
-				<div class="conta-topo">
-					<ion-icon name="person-circle-outline" aria-hidden="true"></ion-icon>
-					<div>
-						<h2 class="titulo-secao">{{ me.nome }}</h2>
-						<span class="texto-suave">{{ rotuloPerfil() }} · CPF {{ formatarCpf(me.cpf) }}</span>
+				<section class="cartao-base">
+					<div class="conta-topo">
+						<ion-icon name="person-circle-outline" aria-hidden="true"></ion-icon>
+						<div>
+							<h2 class="titulo-secao">{{ me.nome }}</h2>
+							<span class="texto-suave"
+								>{{ rotuloPerfil() }} · CPF {{ formatarCpf(me.cpf) }}</span
+							>
+						</div>
 					</div>
-				</div>
-				<!--conta-topo-->
+					<!--conta-topo-->
 
-				<div class="detalhes-grid">
-					<div class="detalhe-linha">
-						<span>ID do usuário</span>
-						<strong>#{{ me.id }}</strong>
+					<div class="detalhes-grid">
+						<div class="detalhe-linha">
+							<span>ID do usuário</span>
+							<strong>#{{ me.id }}</strong>
+						</div>
+						<!--detalhe-linha-->
+						<div class="detalhe-linha">
+							<span>Validade da sessão</span>
+							<strong>{{ expiraFormatado() }}</strong>
+						</div>
+						<!--detalhe-linha-->
 					</div>
-					<!--detalhe-linha-->
-					<div class="detalhe-linha">
-						<span>Validade da sessão</span>
-						<strong>{{ expiraFormatado() }}</strong>
+					<!--detalhes-grid-->
+				</section>
+				<!--cartao-base-->
+			}
+			@if (dadosEleitor(); as eleitor) {
+				<section class="cartao-base">
+					<h3 class="titulo-secao">Dados de Eleitor</h3>
+					<div class="detalhes-grid">
+						<div class="detalhe-linha">
+							<span>Título de eleitor</span>
+							<strong>{{ eleitor.titulo_eleitor }}</strong>
+						</div>
+						<!--detalhe-linha-->
+						<div class="detalhe-linha">
+							<span>Nascimento</span>
+							<strong>{{ formatarDataBr(eleitor.data_nascimento) }}</strong>
+						</div>
+						<!--detalhe-linha-->
+						<div class="detalhe-linha">
+							<span>Cadastrado em</span>
+							<strong>{{ formatarDataHoraBr(eleitor.criado_em) }}</strong>
+						</div>
+						<!--detalhe-linha-->
 					</div>
-					<!--detalhe-linha-->
-				</div>
-				<!--detalhes-grid-->
-			</section>
-			<!--cartao-base-->
-			} @if (dadosEleitor(); as eleitor) {
-			<section class="cartao-base">
-				<h3 class="titulo-secao">Dados de Eleitor</h3>
-				<div class="detalhes-grid">
-					<div class="detalhe-linha">
-						<span>Título de eleitor</span>
-						<strong>{{ eleitor.titulo_eleitor }}</strong>
+					<!--detalhes-grid-->
+				</section>
+				<!--cartao-base-->
+			}
+			@if (dadosCandidato(); as cand) {
+				<section class="cartao-base">
+					<h3 class="titulo-secao">Dados de Candidato</h3>
+					<div class="detalhes-grid">
+						<div class="detalhe-linha">
+							<span>Nome de urna</span>
+							<strong>{{ cand.nome_urna }}</strong>
+						</div>
+						<!--detalhe-linha-->
+						<div class="detalhe-linha">
+							<span>Nascimento</span>
+							<strong>{{ formatarDataBr(cand.data_nascimento) }}</strong>
+						</div>
+						<!--detalhe-linha-->
+						<div class="detalhe-linha">
+							<span>Cadastrado em</span>
+							<strong>{{ formatarDataHoraBr(cand.criado_em) }}</strong>
+						</div>
+						<!--detalhe-linha-->
 					</div>
-					<!--detalhe-linha-->
-					<div class="detalhe-linha">
-						<span>Nascimento</span>
-						<strong>{{ formatarDataBr(eleitor.data_nascimento) }}</strong>
-					</div>
-					<!--detalhe-linha-->
-					<div class="detalhe-linha">
-						<span>Cadastrado em</span>
-						<strong>{{ formatarDataHoraBr(eleitor.criado_em) }}</strong>
-					</div>
-					<!--detalhe-linha-->
-				</div>
-				<!--detalhes-grid-->
-			</section>
-			<!--cartao-base-->
-			} @if (dadosCandidato(); as cand) {
-			<section class="cartao-base">
-				<h3 class="titulo-secao">Dados de Candidato</h3>
-				<div class="detalhes-grid">
-					<div class="detalhe-linha">
-						<span>Nome de urna</span>
-						<strong>{{ cand.nome_urna }}</strong>
-					</div>
-					<!--detalhe-linha-->
-					<div class="detalhe-linha">
-						<span>Nascimento</span>
-						<strong>{{ formatarDataBr(cand.data_nascimento) }}</strong>
-					</div>
-					<!--detalhe-linha-->
-					<div class="detalhe-linha">
-						<span>Cadastrado em</span>
-						<strong>{{ formatarDataHoraBr(cand.criado_em) }}</strong>
-					</div>
-					<!--detalhe-linha-->
-				</div>
-				<!--detalhes-grid-->
-			</section>
-			<!--cartao-base-->
+					<!--detalhes-grid-->
+				</section>
+				<!--cartao-base-->
 			}
 		</app-estado-tela>
 
 		<section class="cartao-base">
 			<h2 class="titulo-secao">Aplicativo e Conexão</h2>
-			<p class="texto-suave">Servidor ativo: <code translate="no">{{ apiUrl() }}</code></p>
+			<p class="texto-suave">
+				Servidor ativo: <code translate="no">{{ apiUrl() }}</code>
+			</p>
 			<div class="acoes-conta">
 				<ion-button expand="block" fill="outline" color="primary" (click)="abrirServidor()">
 					<ion-icon slot="start" name="server-outline" aria-hidden="true"></ion-icon>

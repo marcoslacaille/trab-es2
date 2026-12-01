@@ -25,6 +25,7 @@ import {
 	timeOutline,
 	trophyOutline,
 } from 'ionicons/icons';
+import type { Subscription } from 'rxjs';
 import { finalize, timeout } from 'rxjs';
 
 import { SessionService } from '../../../core/auth/session.service';
@@ -86,9 +87,10 @@ export class VotacaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 	readonly participacao = signal<ParticipacaoResposta | null>(null);
 	readonly cargoAtivo = signal<CargoNaCedula | null>(null);
 
-	// Mantida exclusivamente em RAM; limpa ao sair da tela, encerrar sessão, expirar ou confirmar.
+	// Mantida exclusivamente em RAM; limpa ao sair da tela, encerrar sessão ou confirmar.
 	readonly previaAtual = signal<PreviaVotoResposta | null>(null);
 	readonly segundosRestantesPrevia = signal<number>(0);
+	readonly prazoEstimadoEncerrado = signal(false);
 	readonly comprovante = signal<ComprovanteVotoResposta | null>(null);
 
 	readonly carregandoEleicoes = signal(false);
@@ -101,6 +103,15 @@ export class VotacaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 	readonly podeReenviarConfirmacao = signal(false);
 
 	private timerPrevia: ReturnType<typeof setInterval> | null = null;
+	private ativoNaTela = false;
+	private geracaoEleicoes = 0;
+	private geracaoCedula = 0;
+	private geracaoVoto = 0;
+	private subEleicoes: Subscription | null = null;
+	private subCedula: Subscription | null = null;
+	private subParticipacao: Subscription | null = null;
+	private subVoto: Subscription | null = null;
+	private subReconciliacao: Subscription | null = null;
 	private readonly removerListenerSessao: () => void;
 
 	readonly statusNaRespostaErro = computed<string | null>(() => {
@@ -151,34 +162,49 @@ export class VotacaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 			trophyOutline,
 		});
 		this.removerListenerSessao = this.session.aoLimparSessao(() => {
-			this.limparEstadoUrnaEmMemoria();
+			this.limparTudoAoEncerrarSessao();
 		});
 	}
 
 	ionViewDidEnter(): void {
-		this.carregarEleicoes();
+		this.ativoNaTela = true;
+		const paramEleicao = Number(this.route.snapshot.queryParamMap.get('eleicaoId'));
+		const preferidaUrl = !Number.isNaN(paramEleicao) && paramEleicao > 0 ? paramEleicao : null;
+		this.carregarEleicoes(undefined, preferidaUrl);
 	}
 
 	ionViewWillLeave(): void {
+		this.ativoNaTela = false;
+		this.cancelarRequisicoesAtivas();
 		this.limparEstadoUrnaEmMemoria();
 	}
 
 	ngOnDestroy(): void {
+		this.ativoNaTela = false;
+		this.cancelarRequisicoesAtivas();
 		this.limparEstadoUrnaEmMemoria();
 		this.removerListenerSessao();
 	}
 
-	carregarEleicoes(eventoRefresher?: CustomEvent): void {
+	carregarEleicoes(eventoRefresher?: CustomEvent, eleicaoPreferidaUrl: number | null = null): void {
+		if (!this.session.estaAutenticado()) {
+			(eventoRefresher?.target as HTMLIonRefresherElement | undefined)?.complete();
+			return;
+		}
+		this.subEleicoes?.unsubscribe();
+		this.geracaoEleicoes += 1;
+		const geracao = this.geracaoEleicoes;
+
 		this.carregandoEleicoes.set(true);
 		this.erroEleicoes.set(null);
 
-		const paramEleicao = Number(this.route.snapshot.queryParamMap.get('eleicaoId'));
-
-		this.eleicaoService
+		this.subEleicoes = this.eleicaoService
 			.listar()
 			.pipe(
 				finalize(() => {
-					this.carregandoEleicoes.set(false);
+					if (geracao === this.geracaoEleicoes) {
+						this.carregandoEleicoes.set(false);
+					}
 					if (!this.eleicaoSelecionadaId()) {
 						(eventoRefresher?.target as HTMLIonRefresherElement | undefined)?.complete();
 					}
@@ -186,18 +212,32 @@ export class VotacaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 			)
 			.subscribe({
 				next: (lista) => {
+					if (geracao !== this.geracaoEleicoes || !this.session.estaAutenticado()) {
+						(eventoRefresher?.target as HTMLIonRefresherElement | undefined)?.complete();
+						return;
+					}
 					this.eleicoes.set(lista);
 					if (lista.length === 0) {
 						this.eleicaoSelecionadaId.set(null);
 						this.cedula.set(null);
 						this.participacao.set(null);
+						(eventoRefresher?.target as HTMLIonRefresherElement | undefined)?.complete();
 						return;
 					}
-					const escolhida = this.escolherEleicao(lista, paramEleicao);
+					const escolhida = this.escolherEleicao(lista, eleicaoPreferidaUrl);
+					const mudouEleicao = this.eleicaoSelecionadaId() !== escolhida.id;
 					this.eleicaoSelecionadaId.set(escolhida.id);
+					if (mudouEleicao) {
+						this.cedula.set(null);
+						this.participacao.set(null);
+						this.limparEstadoUrnaEmMemoria();
+					}
 					this.carregarCedula(eventoRefresher);
 				},
 				error: (err: unknown) => {
+					if (geracao !== this.geracaoEleicoes || !this.session.estaAutenticado()) {
+						return;
+					}
 					this.erroEleicoes.set(this.errorMapper.mapear(err));
 					(eventoRefresher?.target as HTMLIonRefresherElement | undefined)?.complete();
 				},
@@ -205,38 +245,70 @@ export class VotacaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 	}
 
 	aoTrocarEleicao(eleicaoId: number): void {
-		this.eleicaoSelecionadaId.set(Number(eleicaoId));
+		const id = Number(eleicaoId);
+		if (Number.isNaN(id) || id <= 0) {
+			return;
+		}
+		this.cancelarRequisicoesVotoECedula();
+		this.eleicaoSelecionadaId.set(id);
 		this.limparEstadoUrnaEmMemoria();
 		this.comprovante.set(null);
+		this.cedula.set(null);
+		this.participacao.set(null);
+		this.sincronizarUrl(id);
 		this.carregarCedula();
 	}
 
-	carregarCedula(eventoRefresher?: CustomEvent): void {
+	carregarCedula(eventoRefresher?: CustomEvent, preservarFeedback = false): void {
 		const eleicaoId = this.eleicaoSelecionadaId();
-		if (!eleicaoId) {
+		if (!eleicaoId || !this.session.estaAutenticado()) {
 			(eventoRefresher?.target as HTMLIonRefresherElement | undefined)?.complete();
 			return;
 		}
 
+		this.subCedula?.unsubscribe();
+		this.subParticipacao?.unsubscribe();
+		this.geracaoCedula += 1;
+		const geracao = this.geracaoCedula;
+
 		this.carregandoCedula.set(true);
 		this.erroCedula.set(null);
-		this.erroVoto.set(null);
-		this.avisoReconciliacao.set(null);
+		if (!preservarFeedback) {
+			this.erroVoto.set(null);
+			this.avisoReconciliacao.set(null);
+		}
 
-		this.votacaoService
+		this.subCedula = this.votacaoService
 			.obterCedula(eleicaoId)
 			.pipe(
 				finalize(() => {
-					this.carregandoCedula.set(false);
+					if (geracao === this.geracaoCedula) {
+						this.carregandoCedula.set(false);
+					}
 					(eventoRefresher?.target as HTMLIonRefresherElement | undefined)?.complete();
 				}),
 			)
 			.subscribe({
 				next: (dados) => {
+					if (
+						geracao !== this.geracaoCedula ||
+						!this.session.estaAutenticado() ||
+						dados.eleicao_id !== this.eleicaoSelecionadaId()
+					) {
+						return;
+					}
 					this.cedula.set(dados);
-					this.atualizarParticipacao(eleicaoId);
+					const cargoAtual = this.cargoAtivo();
+					if (cargoAtual) {
+						const atualizado = dados.cargos.find((c) => c.cargo === cargoAtual.cargo) ?? null;
+						this.cargoAtivo.set(atualizado);
+					}
+					this.atualizarParticipacao(eleicaoId, geracao);
 				},
 				error: (err: unknown) => {
+					if (geracao !== this.geracaoCedula || !this.session.estaAutenticado()) {
+						return;
+					}
 					this.cedula.set(null);
 					this.participacao.set(null);
 					this.cargoAtivo.set(null);
@@ -247,6 +319,7 @@ export class VotacaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 	}
 
 	selecionarCargo(cargo: CargoNaCedula): void {
+		this.cancelarOperacoesVoto();
 		this.limparPrevia();
 		this.comprovante.set(null);
 		this.erroVoto.set(null);
@@ -255,6 +328,7 @@ export class VotacaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 	}
 
 	voltarParaListaCargos(): void {
+		this.cancelarOperacoesVoto();
 		this.limparPrevia();
 		this.erroVoto.set(null);
 		this.avisoReconciliacao.set(null);
@@ -285,6 +359,7 @@ export class VotacaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 	}
 
 	corrigirPrevia(): void {
+		this.cancelarOperacoesVoto();
 		this.limparPrevia();
 		this.erroVoto.set(null);
 		this.avisoReconciliacao.set(null);
@@ -293,22 +368,12 @@ export class VotacaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 	confirmarVoto(): void {
 		const eleicaoId = this.eleicaoSelecionadaId();
 		const previa = this.previaAtual();
-		if (!eleicaoId || !previa) {
+		if (!eleicaoId || !previa || this.processandoVoto()) {
 			return;
 		}
 
-		if (Date.now() >= new Date(previa.expira_em).getTime()) {
-			this.limparPrevia();
-			this.erroVoto.set({
-				status: 409,
-				codigo: 'CEDULA_EXPIRADA',
-				mensagem: 'A prévia do voto expirou (limite de 5 minutos). Registre novamente.',
-				detalhes: {},
-				campos: {},
-				ehErroRede: false,
-			});
-			return;
-		}
+		this.cancelarOperacoesVoto();
+		const geracao = this.geracaoVoto;
 
 		this.processandoVoto.set(true);
 		this.erroVoto.set(null);
@@ -318,27 +383,35 @@ export class VotacaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 		const cargoVotado = previa.cargo;
 		const token = previa.token_cedula;
 
-		this.votacaoService
+		// A validade oficial da cédula (5 min) é decidida pela API (409 CEDULA_EXPIRADA), sem depender do relógio local.
+		this.subVoto = this.votacaoService
 			.confirmarVoto(eleicaoId, { token_cedula: token })
-			.pipe(
-				timeout(15000),
-				finalize(() => this.processandoVoto.set(false)),
-			)
+			.pipe(timeout(15000))
 			.subscribe({
 				next: (recibo) => {
+					if (geracao !== this.geracaoVoto || !this.session.estaAutenticado()) {
+						return;
+					}
+					this.processandoVoto.set(false);
 					this.limparPrevia();
 					this.cargoAtivo.set(null);
 					this.comprovante.set(recibo);
-					this.carregarCedula();
+					this.carregarCedula(undefined, true);
 				},
 				error: (err: unknown) => {
+					if (geracao !== this.geracaoVoto || !this.session.estaAutenticado()) {
+						return;
+					}
 					const mapeado = this.errorMapper.mapear(err);
 					this.erroVoto.set(mapeado);
 
 					if (mapeado.ehErroRede) {
-						this.reconciliarAposFalhaRede(eleicaoId, cargoVotado);
+						// Mantém processandoVoto ativo até concluir a consulta de reconciliação.
+						this.reconciliarAposFalhaRede(eleicaoId, cargoVotado, geracao);
 						return;
 					}
+
+					this.processandoVoto.set(false);
 
 					if (
 						mapeado.codigo === 'CEDULA_EXPIRADA' ||
@@ -346,7 +419,7 @@ export class VotacaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 						mapeado.codigo === 'VOTO_JA_REGISTRADO'
 					) {
 						this.limparPrevia();
-						this.carregarCedula();
+						this.carregarCedula(undefined, true);
 					}
 				},
 			});
@@ -364,80 +437,132 @@ export class VotacaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 			component: ModalServidorComponent,
 		});
 		await modal.present();
-		const { data } = await modal.onWillDismiss<{ alterado?: boolean }>();
-		if (data?.alterado) {
+		const { role } = await modal.onWillDismiss();
+		if (role === 'saved' && this.session.estaAutenticado()) {
 			this.carregarEleicoes();
 		}
 	}
 
 	private enviarRegistro(pedido: PedidoRegistroVoto): void {
 		const eleicaoId = this.eleicaoSelecionadaId();
-		if (!eleicaoId) {
+		if (!eleicaoId || !this.session.estaAutenticado()) {
 			return;
 		}
+
+		this.cancelarOperacoesVoto();
+		const geracao = this.geracaoVoto;
 
 		this.processandoVoto.set(true);
 		this.erroVoto.set(null);
 		this.avisoReconciliacao.set(null);
 		this.comprovante.set(null);
 
-		this.votacaoService
+		this.subVoto = this.votacaoService
 			.registrarVoto(eleicaoId, pedido)
-			.pipe(finalize(() => this.processandoVoto.set(false)))
+			.pipe(
+				finalize(() => {
+					if (geracao === this.geracaoVoto) {
+						this.processandoVoto.set(false);
+					}
+				}),
+			)
 			.subscribe({
 				next: (previa) => {
+					if (
+						geracao !== this.geracaoVoto ||
+						!this.ativoNaTela ||
+						!this.session.estaAutenticado() ||
+						this.eleicaoSelecionadaId() !== eleicaoId ||
+						this.cargoAtivo()?.cargo !== pedido.cargo
+					) {
+						return;
+					}
 					this.definirPrevia(previa);
 				},
 				error: (err: unknown) => {
+					if (
+						geracao !== this.geracaoVoto ||
+						!this.ativoNaTela ||
+						!this.session.estaAutenticado()
+					) {
+						return;
+					}
 					this.erroVoto.set(this.errorMapper.mapear(err));
 				},
 			});
 	}
 
-	private reconciliarAposFalhaRede(eleicaoId: number, cargo: Cargo): void {
-		this.votacaoService.obterParticipacao(eleicaoId).subscribe({
-			next: (part) => {
-				this.participacao.set(part);
-				const registroCargo = part.cargos.find((c) => c.cargo === cargo);
-				if (registroCargo?.ja_votou) {
-					this.limparPrevia();
-					this.cargoAtivo.set(null);
-					this.erroVoto.set(null);
-					this.avisoReconciliacao.set(
-						`Ao consultar sua participação, o cargo ${ROTULO_CARGO[cargo]} já consta como votado nesta eleição.`,
-					);
-					this.carregarCedula();
-					return;
-				}
+	private reconciliarAposFalhaRede(eleicaoId: number, cargo: Cargo, geracao: number): void {
+		this.subReconciliacao?.unsubscribe();
+		this.subReconciliacao = this.votacaoService
+			.obterParticipacao(eleicaoId)
+			.pipe(
+				finalize(() => {
+					if (geracao === this.geracaoVoto) {
+						this.processandoVoto.set(false);
+					}
+				}),
+			)
+			.subscribe({
+				next: (part) => {
+					if (
+						geracao !== this.geracaoVoto ||
+						!this.ativoNaTela ||
+						!this.session.estaAutenticado()
+					) {
+						return;
+					}
+					this.participacao.set(part);
+					const registroCargo = part.cargos.find((c) => c.cargo === cargo);
+					if (registroCargo?.ja_votou) {
+						this.limparPrevia();
+						this.cargoAtivo.set(null);
+						this.erroVoto.set(null);
+						this.avisoReconciliacao.set(
+							`Ao consultar sua participação, o cargo ${ROTULO_CARGO[cargo]} já consta como votado nesta eleição.`,
+						);
+						this.carregarCedula(undefined, true);
+						return;
+					}
 
-				const previa = this.previaAtual();
-				if (previa && Date.now() < new Date(previa.expira_em).getTime()) {
-					this.podeReenviarConfirmacao.set(true);
+					if (this.previaAtual()) {
+						this.podeReenviarConfirmacao.set(true);
+						this.avisoReconciliacao.set(
+							'A confirmação não chegou a ser registrada no servidor. Você pode reenviar a confirmação enquanto a prévia estiver válida na API.',
+						);
+					}
+				},
+				error: () => {
+					if (
+						geracao !== this.geracaoVoto ||
+						!this.ativoNaTela ||
+						!this.session.estaAutenticado()
+					) {
+						return;
+					}
+					if (this.previaAtual()) {
+						this.podeReenviarConfirmacao.set(true);
+					}
 					this.avisoReconciliacao.set(
-						'A confirmação não chegou a ser registrada no servidor. Você pode reenviar a confirmação enquanto a prévia estiver válida.',
+						'Sem comunicação com a API para verificar a participação. Restabeleça a conexão e tente reenviar ou atualizar.',
 					);
-				} else {
-					this.limparPrevia();
-					this.avisoReconciliacao.set(
-						'A confirmação não foi concluída e o prazo da prévia expirou. Registre seu voto novamente.',
-					);
-				}
-			},
-			error: () => {
-				const previa = this.previaAtual();
-				if (previa && Date.now() < new Date(previa.expira_em).getTime()) {
-					this.podeReenviarConfirmacao.set(true);
-				}
-				this.avisoReconciliacao.set(
-					'Sem comunicação com a API para verificar a participação. Restabeleça a conexão e tente reenviar ou atualizar.',
-				);
-			},
-		});
+				},
+			});
 	}
 
-	private atualizarParticipacao(eleicaoId: number): void {
-		this.votacaoService.obterParticipacao(eleicaoId).subscribe({
-			next: (dados) => this.participacao.set(dados),
+	private atualizarParticipacao(eleicaoId: number, geracaoCedula: number): void {
+		this.subParticipacao?.unsubscribe();
+		this.subParticipacao = this.votacaoService.obterParticipacao(eleicaoId).subscribe({
+			next: (dados) => {
+				if (
+					geracaoCedula !== this.geracaoCedula ||
+					!this.session.estaAutenticado() ||
+					dados.eleicao_id !== this.eleicaoSelecionadaId()
+				) {
+					return;
+				}
+				this.participacao.set(dados);
+			},
 			error: () => {
 				// Participação complementar não bloqueia a cédula já carregada.
 			},
@@ -447,25 +572,29 @@ export class VotacaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 	private definirPrevia(previa: PreviaVotoResposta): void {
 		this.limparPrevia();
 		this.previaAtual.set(previa);
+		const expiraMs = new Date(previa.expira_em).getTime();
+
 		const atualizarContador = () => {
-			const restanteMs = new Date(previa.expira_em).getTime() - Date.now();
+			if (Number.isNaN(expiraMs)) {
+				this.segundosRestantesPrevia.set(0);
+				return;
+			}
+			const restanteMs = expiraMs - Date.now();
 			const restanteSeg = Math.max(0, Math.ceil(restanteMs / 1000));
 			this.segundosRestantesPrevia.set(restanteSeg);
 			if (restanteSeg <= 0) {
-				this.limparPrevia();
-				this.erroVoto.set({
-					status: 409,
-					codigo: 'CEDULA_EXPIRADA',
-					mensagem: 'O tempo de 5 minutos para confirmar a prévia expirou. Registre novamente.',
-					detalhes: {},
-					campos: {},
-					ehErroRede: false,
-				});
+				this.prazoEstimadoEncerrado.set(true);
+				if (this.timerPrevia !== null) {
+					clearInterval(this.timerPrevia);
+					this.timerPrevia = null;
+				}
 			}
 		};
 
 		atualizarContador();
-		this.timerPrevia = setInterval(atualizarContador, 1000);
+		if (!this.prazoEstimadoEncerrado()) {
+			this.timerPrevia = setInterval(atualizarContador, 1000);
+		}
 	}
 
 	private limparPrevia(): void {
@@ -475,6 +604,7 @@ export class VotacaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 		}
 		this.previaAtual.set(null);
 		this.segundosRestantesPrevia.set(0);
+		this.prazoEstimadoEncerrado.set(false);
 		this.podeReenviarConfirmacao.set(false);
 	}
 
@@ -483,11 +613,63 @@ export class VotacaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 		this.cargoAtivo.set(null);
 		this.erroVoto.set(null);
 		this.avisoReconciliacao.set(null);
+		this.processandoVoto.set(false);
 	}
 
-	private escolherEleicao(lista: EleicaoResposta[], paramEleicao: number): EleicaoResposta {
-		if (!Number.isNaN(paramEleicao) && paramEleicao > 0) {
-			const encontrada = lista.find((e) => e.id === paramEleicao);
+	private limparTudoAoEncerrarSessao(): void {
+		this.ativoNaTela = false;
+		this.cancelarRequisicoesAtivas();
+		this.limparEstadoUrnaEmMemoria();
+		this.comprovante.set(null);
+		this.participacao.set(null);
+		this.cedula.set(null);
+		this.eleicaoSelecionadaId.set(null);
+		this.eleicoes.set([]);
+		this.erroEleicoes.set(null);
+		this.erroCedula.set(null);
+		this.carregandoEleicoes.set(false);
+		this.carregandoCedula.set(false);
+	}
+
+	private cancelarOperacoesVoto(): void {
+		this.geracaoVoto += 1;
+		this.subVoto?.unsubscribe();
+		this.subVoto = null;
+		this.subReconciliacao?.unsubscribe();
+		this.subReconciliacao = null;
+		this.processandoVoto.set(false);
+	}
+
+	private cancelarRequisicoesVotoECedula(): void {
+		this.cancelarOperacoesVoto();
+		this.geracaoCedula += 1;
+		this.subCedula?.unsubscribe();
+		this.subCedula = null;
+		this.subParticipacao?.unsubscribe();
+		this.subParticipacao = null;
+		this.carregandoCedula.set(false);
+	}
+
+	private cancelarRequisicoesAtivas(): void {
+		this.cancelarRequisicoesVotoECedula();
+		this.geracaoEleicoes += 1;
+		this.subEleicoes?.unsubscribe();
+		this.subEleicoes = null;
+		this.carregandoEleicoes.set(false);
+	}
+
+	private sincronizarUrl(eleicaoId: number): void {
+		void this.router.navigate([], {
+			relativeTo: this.route,
+			queryParams: { eleicaoId },
+			queryParamsHandling: 'merge',
+			replaceUrl: true,
+		});
+	}
+
+	private escolherEleicao(lista: EleicaoResposta[], eleicaoPreferidaUrl: number | null): EleicaoResposta {
+		if (eleicaoPreferidaUrl !== null) {
+			const encontrada = lista.find((e) => e.id === eleicaoPreferidaUrl);
 			if (encontrada) {
 				return encontrada;
 			}

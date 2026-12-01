@@ -16,10 +16,16 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 		return next(req);
 	}
 
-	// Só envia o Bearer para a origem exata configurada no ApiConfigService.
+	// Só envia o Bearer para a origem exata configurada e que emitiu a sessão atual.
 	const origemConfigurada = apiConfig.origemApi();
+	const origemSessao = session.origemToken();
 	const origemRequisicao = extrairOrigemUrl(req.url);
-	if (!origemConfigurada || origemRequisicao !== origemConfigurada) {
+	if (
+		!origemConfigurada ||
+		!origemSessao ||
+		origemRequisicao !== origemConfigurada ||
+		origemRequisicao !== origemSessao
+	) {
 		return next(req);
 	}
 

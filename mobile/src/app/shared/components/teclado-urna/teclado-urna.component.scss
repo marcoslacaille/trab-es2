@@ -81,6 +81,16 @@
     font-size: 13px;
 }
 
+.urna-aviso-invalido{
+    display: flex;
+    flex-direction: column;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--eleicao-vermelho-suave);
+    color: #8f1b22;
+    font-size: 13px;
+}
+
 .urna-instrucao{
     margin: 0;
     font-size: 13px;

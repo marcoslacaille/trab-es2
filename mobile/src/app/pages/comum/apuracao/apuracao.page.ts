@@ -19,13 +19,19 @@ import {
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { barChartOutline, refreshOutline, trophyOutline } from 'ionicons/icons';
+import type { Subscription } from 'rxjs';
 import { finalize } from 'rxjs';
 
 import { SessionService } from '../../../core/auth/session.service';
 import type { ErroApi } from '../../../core/errors/error-mapper.service';
 import { ErrorMapperService } from '../../../core/errors/error-mapper.service';
 import type { ApuracaoResposta, Cargo, EleicaoResposta } from '../../../core/types/dominio.types';
-import { ORDEM_CARGOS, ROTULO_CARGO, ROTULO_STATUS_ELEICAO } from '../../../core/types/dominio.types';
+import {
+	CARGOS_SEGUNDO_TURNO,
+	ORDEM_CARGOS,
+	ROTULO_CARGO,
+	ROTULO_STATUS_ELEICAO,
+} from '../../../core/types/dominio.types';
 import { ApuracaoService } from '../../../services/apuracao.service';
 import { EleicaoService } from '../../../services/eleicao.service';
 import { CabecalhoSessaoComponent } from '../../../shared/components/cabecalho-sessao/cabecalho-sessao.component';
@@ -69,7 +75,6 @@ export class ApuracaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 	private readonly modalCtrl = inject(ModalController);
 
 	readonly perfil = this.session.perfil;
-	readonly cargosDisponiveis = ORDEM_CARGOS;
 	readonly rotuloCargo = ROTULO_CARGO;
 	readonly rotuloStatus = ROTULO_STATUS_ELEICAO;
 
@@ -77,6 +82,7 @@ export class ApuracaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 	readonly eleicaoSelecionadaId = signal<number | null>(null);
 	readonly tipoConsulta = signal<TipoConsulta>('PARCIAL');
 	readonly cargoFiltro = signal<Cargo | null>(null);
+	readonly cargosDaEleicao = signal<readonly Cargo[] | null>(null);
 	readonly apuracao = signal<ApuracaoResposta | null>(null);
 	readonly carregandoEleicoes = signal(false);
 	readonly carregandoApuracao = signal(false);
@@ -86,10 +92,24 @@ export class ApuracaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 
 	private timerPolling: ReturnType<typeof setInterval> | null = null;
 	private ativoNaTela = false;
+	private consultaEmAndamento = false;
+	private geracaoEleicoes = 0;
+	private geracaoApuracao = 0;
+	private subEleicoes: Subscription | null = null;
+	private subApuracao: Subscription | null = null;
+	private readonly removerListenerSessao: () => void;
 
 	readonly eleicaoAtual = computed<EleicaoResposta | null>(() => {
 		const id = this.eleicaoSelecionadaId();
 		return this.eleicoes().find((e) => e.id === id) ?? null;
+	});
+
+	readonly cargosDisponiveis = computed<readonly Cargo[]>(() => {
+		const detectados = this.cargosDaEleicao();
+		if (detectados && detectados.length > 0) {
+			return detectados;
+		}
+		return this.eleicaoAtual()?.turno === 2 ? CARGOS_SEGUNDO_TURNO : ORDEM_CARGOS;
 	});
 
 	readonly podeFiltrarCargo = computed(() => {
@@ -128,36 +148,54 @@ export class ApuracaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 
 	constructor() {
 		addIcons({ barChartOutline, refreshOutline, trophyOutline });
+		this.removerListenerSessao = this.session.aoLimparSessao(() => {
+			this.limparAoEncerrarSessao();
+		});
 	}
 
 	ionViewDidEnter(): void {
 		this.ativoNaTela = true;
-		this.carregarListaEleicoes();
+		this.carregarListaEleicoes(undefined, true);
 	}
 
 	ionViewWillLeave(): void {
 		this.ativoNaTela = false;
+		this.cancelarRequisicoes();
 		this.pararPolling();
 	}
 
 	ngOnDestroy(): void {
 		this.ativoNaTela = false;
+		this.cancelarRequisicoes();
 		this.pararPolling();
+		this.removerListenerSessao();
 	}
 
-	carregarListaEleicoes(eventoRefresher?: CustomEvent): void {
+	carregarListaEleicoes(eventoRefresher?: CustomEvent, lerParamsUrl = false): void {
+		if (!this.session.estaAutenticado()) {
+			(eventoRefresher?.target as HTMLIonRefresherElement | undefined)?.complete();
+			return;
+		}
+		this.subEleicoes?.unsubscribe();
+		this.geracaoEleicoes += 1;
+		const geracao = this.geracaoEleicoes;
+
 		this.carregandoEleicoes.set(true);
 		this.erroEleicoes.set(null);
 
-		const paramEleicao = Number(this.route.snapshot.queryParamMap.get('eleicaoId'));
-		const paramTipo = this.route.snapshot.queryParamMap.get('tipo');
-		const paramCargo = this.route.snapshot.queryParamMap.get('cargo') as Cargo | null;
+		const paramEleicao = lerParamsUrl ? Number(this.route.snapshot.queryParamMap.get('eleicaoId')) : NaN;
+		const paramTipo = lerParamsUrl ? this.route.snapshot.queryParamMap.get('tipo') : null;
+		const paramCargo = lerParamsUrl
+			? (this.route.snapshot.queryParamMap.get('cargo') as Cargo | null)
+			: null;
 
-		this.eleicaoService
+		this.subEleicoes = this.eleicaoService
 			.listar()
 			.pipe(
 				finalize(() => {
-					this.carregandoEleicoes.set(false);
+					if (geracao === this.geracaoEleicoes) {
+						this.carregandoEleicoes.set(false);
+					}
 					if (!this.eleicaoSelecionadaId()) {
 						(eventoRefresher?.target as HTMLIonRefresherElement | undefined)?.complete();
 					}
@@ -165,25 +203,40 @@ export class ApuracaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 			)
 			.subscribe({
 				next: (lista) => {
+					if (geracao !== this.geracaoEleicoes || !this.session.estaAutenticado()) {
+						(eventoRefresher?.target as HTMLIonRefresherElement | undefined)?.complete();
+						return;
+					}
 					this.eleicoes.set(lista);
 					if (lista.length === 0) {
 						this.eleicaoSelecionadaId.set(null);
 						this.apuracao.set(null);
+						this.cargosDaEleicao.set(null);
 						this.pararPolling();
+						(eventoRefresher?.target as HTMLIonRefresherElement | undefined)?.complete();
 						return;
 					}
 
+					const eleicaoAnteriorId = this.eleicaoSelecionadaId();
 					const escolhida = this.escolherEleicaoInicial(lista, paramEleicao);
 					this.eleicaoSelecionadaId.set(escolhida.id);
-
-					if (paramTipo === 'PARCIAL' || paramTipo === 'FINAL') {
-						this.tipoConsulta.set(paramTipo);
-					} else {
-						this.tipoConsulta.set(escolhida.status === 'ENCERRADA' ? 'FINAL' : 'PARCIAL');
+					if (eleicaoAnteriorId !== escolhida.id) {
+						this.cargosDaEleicao.set(null);
+						this.apuracao.set(null);
 					}
 
-					if (paramCargo && ORDEM_CARGOS.includes(paramCargo) && this.podeFiltrarCargo()) {
-						this.cargoFiltro.set(paramCargo);
+					if (lerParamsUrl) {
+						if (paramTipo === 'PARCIAL' || paramTipo === 'FINAL') {
+							this.tipoConsulta.set(paramTipo);
+						} else {
+							this.tipoConsulta.set(escolhida.status === 'ENCERRADA' ? 'FINAL' : 'PARCIAL');
+						}
+
+						if (paramCargo && ORDEM_CARGOS.includes(paramCargo) && this.podeFiltrarCargo()) {
+							this.cargoFiltro.set(paramCargo);
+						} else {
+							this.cargoFiltro.set(null);
+						}
 					} else if (!this.podeFiltrarCargo()) {
 						this.cargoFiltro.set(null);
 					}
@@ -191,6 +244,9 @@ export class ApuracaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 					this.consultarApuracao(eventoRefresher);
 				},
 				error: (err: unknown) => {
+					if (geracao !== this.geracaoEleicoes || !this.session.estaAutenticado()) {
+						return;
+					}
 					this.erroEleicoes.set(this.errorMapper.mapear(err));
 					(eventoRefresher?.target as HTMLIonRefresherElement | undefined)?.complete();
 				},
@@ -198,13 +254,17 @@ export class ApuracaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 	}
 
 	aoTrocarEleicao(eleicaoId: number): void {
-		this.eleicaoSelecionadaId.set(Number(eleicaoId));
+		const id = Number(eleicaoId);
+		if (Number.isNaN(id) || id <= 0) {
+			return;
+		}
+		this.eleicaoSelecionadaId.set(id);
+		this.cargosDaEleicao.set(null);
+		this.cargoFiltro.set(null);
+		this.apuracao.set(null);
 		const atual = this.eleicaoAtual();
 		if (atual) {
 			this.tipoConsulta.set(atual.status === 'ENCERRADA' ? 'FINAL' : 'PARCIAL');
-		}
-		if (!this.podeFiltrarCargo()) {
-			this.cargoFiltro.set(null);
 		}
 		this.sincronizarUrl();
 		this.consultarApuracao();
@@ -242,38 +302,67 @@ export class ApuracaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 
 	consultarApuracao(eventoRefresher?: CustomEvent, silencioso = false): void {
 		const eleicaoId = this.eleicaoSelecionadaId();
-		if (!eleicaoId) {
+		if (!eleicaoId || !this.session.estaAutenticado()) {
 			(eventoRefresher?.target as HTMLIonRefresherElement | undefined)?.complete();
 			return;
 		}
 
+		this.subApuracao?.unsubscribe();
+		this.geracaoApuracao += 1;
+		const geracao = this.geracaoApuracao;
+		const tipoSolicitado = this.tipoConsulta();
+		const cargoSolicitado = this.podeFiltrarCargo() ? (this.cargoFiltro() ?? undefined) : undefined;
+
+		this.consultaEmAndamento = true;
 		if (!silencioso) {
 			this.carregandoApuracao.set(true);
 		}
 		this.erroApuracao.set(null);
 
-		const cargo = this.podeFiltrarCargo() ? (this.cargoFiltro() ?? undefined) : undefined;
 		const req$ =
-			this.tipoConsulta() === 'PARCIAL'
-				? this.apuracaoService.obterParcial(eleicaoId, cargo)
-				: this.apuracaoService.obterResultadoFinal(eleicaoId, cargo);
+			tipoSolicitado === 'PARCIAL'
+				? this.apuracaoService.obterParcial(eleicaoId, cargoSolicitado)
+				: this.apuracaoService.obterResultadoFinal(eleicaoId, cargoSolicitado);
 
-		req$.pipe(
-			finalize(() => {
-				this.carregandoApuracao.set(false);
-				(eventoRefresher?.target as HTMLIonRefresherElement | undefined)?.complete();
-			}),
-		).subscribe({
-			next: (dados) => {
-				this.apuracao.set(dados);
-				this.reconfigurarPolling();
-			},
-			error: (err: unknown) => {
-				this.apuracao.set(null);
-				this.erroApuracao.set(this.errorMapper.mapear(err));
-				this.pararPolling();
-			},
-		});
+		this.subApuracao = req$
+			.pipe(
+				finalize(() => {
+					if (geracao === this.geracaoApuracao) {
+						this.consultaEmAndamento = false;
+						this.carregandoApuracao.set(false);
+					}
+					(eventoRefresher?.target as HTMLIonRefresherElement | undefined)?.complete();
+				}),
+			)
+			.subscribe({
+				next: (dados) => {
+					const cargoAtual = this.podeFiltrarCargo()
+						? (this.cargoFiltro() ?? undefined)
+						: undefined;
+					if (
+						geracao !== this.geracaoApuracao ||
+						!this.session.estaAutenticado() ||
+						dados.eleicao_id !== this.eleicaoSelecionadaId() ||
+						this.tipoConsulta() !== tipoSolicitado ||
+						cargoAtual !== cargoSolicitado
+					) {
+						return;
+					}
+					this.apuracao.set(dados);
+					if (!cargoSolicitado && this.podeFiltrarCargo() && dados.cargos.length > 0) {
+						this.cargosDaEleicao.set(dados.cargos.map((c) => c.cargo));
+					}
+					this.reconfigurarPolling();
+				},
+				error: (err: unknown) => {
+					if (geracao !== this.geracaoApuracao || !this.session.estaAutenticado()) {
+						return;
+					}
+					this.apuracao.set(null);
+					this.erroApuracao.set(this.errorMapper.mapear(err));
+					this.pararPolling();
+				},
+			});
 	}
 
 	formatarGeradoEm(iso: string): string {
@@ -290,7 +379,7 @@ export class ApuracaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 		});
 		await modal.present();
 		const { role } = await modal.onWillDismiss();
-		if (role === 'saved') {
+		if (role === 'saved' && this.session.estaAutenticado()) {
 			this.carregarListaEleicoes();
 		}
 	}
@@ -333,6 +422,7 @@ export class ApuracaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 		this.pararPolling();
 		if (
 			!this.ativoNaTela ||
+			!this.session.estaAutenticado() ||
 			!this.atualizacaoAutomatica() ||
 			this.tipoConsulta() !== 'PARCIAL' ||
 			this.apuracao()?.status_eleicao !== 'ABERTA'
@@ -340,7 +430,7 @@ export class ApuracaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 			return;
 		}
 		this.timerPolling = setInterval(() => {
-			if (this.ativoNaTela && !this.carregandoApuracao()) {
+			if (this.ativoNaTela && this.session.estaAutenticado() && !this.consultaEmAndamento) {
 				this.consultarApuracao(undefined, true);
 			}
 		}, 10000);
@@ -351,5 +441,30 @@ export class ApuracaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 			clearInterval(this.timerPolling);
 			this.timerPolling = null;
 		}
+	}
+
+	private cancelarRequisicoes(): void {
+		this.geracaoEleicoes += 1;
+		this.geracaoApuracao += 1;
+		this.subEleicoes?.unsubscribe();
+		this.subEleicoes = null;
+		this.subApuracao?.unsubscribe();
+		this.subApuracao = null;
+		this.consultaEmAndamento = false;
+		this.carregandoEleicoes.set(false);
+		this.carregandoApuracao.set(false);
+	}
+
+	private limparAoEncerrarSessao(): void {
+		this.ativoNaTela = false;
+		this.cancelarRequisicoes();
+		this.pararPolling();
+		this.eleicoes.set([]);
+		this.eleicaoSelecionadaId.set(null);
+		this.cargoFiltro.set(null);
+		this.cargosDaEleicao.set(null);
+		this.apuracao.set(null);
+		this.erroEleicoes.set(null);
+		this.erroApuracao.set(null);
 	}
 }

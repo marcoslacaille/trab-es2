@@ -28,62 +28,72 @@
 		>
 			<div class="lista-minhas-candidaturas" data-testid="lista-minhas-candidaturas">
 				@for (item of itens(); track item.candidatura.id) {
-				<article class="cartao-base cartao-minha">
-					<div class="topo-minha">
-						<span class="badge-numero">{{ item.candidatura.numero }}</span>
-						<div class="info-minha">
-							<h3>{{ rotuloCargo[item.candidatura.cargo] }}</h3>
-							<p class="texto-suave">
-								{{ item.candidatura.candidato.nome_urna }} • {{ item.candidatura.partido.sigla
-								}} ({{ item.candidatura.partido.numero }})
-							</p>
+					<article class="cartao-base cartao-minha">
+						<div class="topo-minha">
+							<span class="badge-numero">{{ item.candidatura.numero }}</span>
+							<div class="info-minha">
+								<h3>{{ rotuloCargo[item.candidatura.cargo] }}</h3>
+								<p class="texto-suave">
+									{{ item.candidatura.candidato.nome_urna }} •
+									{{ item.candidatura.partido.sigla }} ({{
+										item.candidatura.partido.numero
+									}})
+								</p>
+							</div>
+							<!--info-minha-->
+							@if (item.eleicao; as pleito) {
+								<span
+									class="chip-status"
+									[class.chip-status--agendada]="pleito.status === 'AGENDADA'"
+									[class.chip-status--aberta]="pleito.status === 'ABERTA'"
+									[class.chip-status--encerrada]="pleito.status === 'ENCERRADA'"
+								>
+									{{ rotuloStatus[pleito.status] }}
+								</span>
+							}
 						</div>
-						<!--info-minha-->
+						<!--topo-minha-->
+
 						@if (item.eleicao; as pleito) {
-						<span
-							class="chip-status"
-							[class.chip-status--agendada]="pleito.status === 'AGENDADA'"
-							[class.chip-status--aberta]="pleito.status === 'ABERTA'"
-							[class.chip-status--encerrada]="pleito.status === 'ENCERRADA'"
-						>
-							{{ rotuloStatus[pleito.status] }}
-						</span>
-						}
-					</div>
-					<!--topo-minha-->
+							<p class="descricao-pleito">{{ pleito.descricao }}</p>
 
-					@if (item.eleicao; as pleito) {
-					<p class="descricao-pleito">{{ pleito.descricao }}</p>
-
-					<div class="acoes-linha">
-						@if (pleito.status === 'ABERTA') {
-						<ion-button
-							size="small"
-							color="tertiary"
-							[routerLink]="['/candidato/tabs/apuracao']"
-							[queryParams]="{ eleicaoId: pleito.id, tipo: 'PARCIAL' }"
-							[attr.data-testid]="'btn-parcial-candidato-' + pleito.id"
-						>
-							<ion-icon slot="start" name="bar-chart-outline" aria-hidden="true"></ion-icon>
-							Acompanhar parcial do seu cargo
-						</ion-button>
-						} @else if (pleito.status === 'ENCERRADA') {
-						<ion-button
-							size="small"
-							color="primary"
-							[routerLink]="['/candidato/tabs/apuracao']"
-							[queryParams]="{ eleicaoId: pleito.id, tipo: 'FINAL' }"
-							[attr.data-testid]="'btn-resultado-candidato-' + pleito.id"
-						>
-							<ion-icon slot="start" name="trophy-outline" aria-hidden="true"></ion-icon>
-							Ver resultado final
-						</ion-button>
+							<div class="acoes-linha">
+								@if (pleito.status === 'ABERTA') {
+									<ion-button
+										size="small"
+										color="tertiary"
+										[routerLink]="['/candidato/tabs/apuracao']"
+										[queryParams]="{ eleicaoId: pleito.id, tipo: 'PARCIAL' }"
+										[attr.data-testid]="'btn-parcial-candidato-' + pleito.id"
+									>
+										<ion-icon
+											slot="start"
+											name="bar-chart-outline"
+											aria-hidden="true"
+										></ion-icon>
+										Acompanhar parcial do seu cargo
+									</ion-button>
+								} @else if (pleito.status === 'ENCERRADA') {
+									<ion-button
+										size="small"
+										color="primary"
+										[routerLink]="['/candidato/tabs/apuracao']"
+										[queryParams]="{ eleicaoId: pleito.id, tipo: 'FINAL' }"
+										[attr.data-testid]="'btn-resultado-candidato-' + pleito.id"
+									>
+										<ion-icon
+											slot="start"
+											name="trophy-outline"
+											aria-hidden="true"
+										></ion-icon>
+										Ver resultado final
+									</ion-button>
+								}
+							</div>
+							<!--acoes-linha-->
 						}
-					</div>
-					<!--acoes-linha-->
-					}
-				</article>
-				<!--cartao-minha-->
+					</article>
+					<!--cartao-minha-->
 				}
 			</div>
 			<!--lista-minhas-candidaturas-->

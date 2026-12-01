@@ -20,10 +20,14 @@
 				</p>
 
 				@if (erroEnvio(); as falha) {
-				<div class="alerta-inline alerta-inline--erro" role="alert" data-testid="erro-form-eleicao">
-					<strong>{{ falha.codigo }}:</strong> {{ falha.mensagem }}
-				</div>
-				<!--alerta-inline-->
+					<div
+						class="alerta-inline alerta-inline--erro"
+						role="alert"
+						data-testid="erro-form-eleicao"
+					>
+						<strong>{{ falha.codigo }}:</strong> {{ falha.mensagem }}
+					</div>
+					<!--alerta-inline-->
 				}
 
 				<form [formGroup]="form" (ngSubmit)="salvar()" class="form-eleicao">
@@ -39,7 +43,7 @@
 						></ion-input>
 					</ion-item>
 					@if (erroCampo('descricao'); as msg) {
-					<p class="campo-erro">{{ msg }}</p>
+						<p class="campo-erro">{{ msg }}</p>
 					}
 
 					<div class="grade-campos">
@@ -56,7 +60,7 @@
 								></ion-input>
 							</ion-item>
 							@if (erroCampo('data'); as msg) {
-							<p class="campo-erro">{{ msg }}</p>
+								<p class="campo-erro">{{ msg }}</p>
 							}
 						</div>
 						<!--campo-data-->
@@ -75,7 +79,7 @@
 								</ion-select>
 							</ion-item>
 							@if (erroCampo('turno'); as msg) {
-							<p class="campo-erro">{{ msg }}</p>
+								<p class="campo-erro">{{ msg }}</p>
 							}
 						</div>
 						<!--campo-turno-->
@@ -96,7 +100,7 @@
 								></ion-input>
 							</ion-item>
 							@if (erroCampo('horario_abertura'); as msg) {
-							<p class="campo-erro">{{ msg }}</p>
+								<p class="campo-erro">{{ msg }}</p>
 							}
 						</div>
 						<!--campo-abertura-->
@@ -114,7 +118,7 @@
 								></ion-input>
 							</ion-item>
 							@if (erroCampo('horario_encerramento'); as msg) {
-							<p class="campo-erro">{{ msg }}</p>
+								<p class="campo-erro">{{ msg }}</p>
 							}
 						</div>
 						<!--campo-encerramento-->
@@ -124,8 +128,11 @@
 					<div class="acoes-linha">
 						<ion-button type="submit" [disabled]="salvando()" data-testid="btn-salvar-eleicao">
 							@if (salvando()) {
-							<ion-spinner name="crescent" slot="start"></ion-spinner>
-							Salvando… } @else { {{ modoEdicao() ? 'Salvar alterações' : 'Agendar eleição' }} }
+								<ion-spinner name="crescent" slot="start"></ion-spinner>
+								Salvando…
+							} @else {
+								{{ modoEdicao() ? 'Salvar alterações' : 'Agendar eleição' }}
+							}
 						</ion-button>
 
 						<ion-button

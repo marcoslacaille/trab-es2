@@ -8,9 +8,9 @@ import {
 	IonIcon,
 	IonInput,
 	IonItem,
-	IonLabel,
 	IonSpinner,
 	ModalController,
+	NavController,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
@@ -33,17 +33,7 @@ import { focarPrimeiroCampoInvalido } from '../../../shared/utils/validadores.ut
 	selector: 'app-login',
 	templateUrl: './login.page.html',
 	styleUrls: ['./login.page.scss'],
-	imports: [
-		IonButton,
-		IonContent,
-		IonIcon,
-		IonInput,
-		IonItem,
-		IonLabel,
-		IonSpinner,
-		ReactiveFormsModule,
-		RouterLink,
-	],
+	imports: [IonButton, IonContent, IonIcon, IonInput, IonItem, IonSpinner, ReactiveFormsModule, RouterLink],
 })
 export class LoginPage implements OnInit {
 	private readonly fb = inject(FormBuilder);
@@ -52,6 +42,7 @@ export class LoginPage implements OnInit {
 	private readonly apiConfig = inject(ApiConfigService);
 	private readonly errorMapper = inject(ErrorMapperService);
 	private readonly router = inject(Router);
+	private readonly navCtrl = inject(NavController, { optional: true });
 	private readonly modalCtrl = inject(ModalController);
 	private readonly elRef = inject(ElementRef<HTMLElement>);
 
@@ -110,9 +101,12 @@ export class LoginPage implements OnInit {
 			const { cpf, senha } = this.form.getRawValue();
 			const resposta = await firstValueFrom(this.authService.login(cpf, senha));
 			this.form.controls.senha.setValue('');
-			await this.router.navigateByUrl(this.session.rotaInicialDoPerfil(resposta.usuario.perfil), {
-				replaceUrl: true,
-			});
+			const destino = this.session.rotaInicialDoPerfil(resposta.usuario.perfil);
+			if (this.navCtrl) {
+				await this.navCtrl.navigateRoot(destino, { animated: false });
+			} else {
+				await this.router.navigateByUrl(destino, { replaceUrl: true });
+			}
 		} catch (erro) {
 			const mapeado = this.errorMapper.mapear(erro);
 			this.erroLogin.set(mapeado.mensagem);

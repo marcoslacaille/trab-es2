@@ -15,12 +15,13 @@ import { routes } from './app/app.routes';
 import { ApiConfigService } from './app/core/config/api-config.service';
 import { authInterceptor } from './app/core/interceptors/auth.interceptor';
 import { errorInterceptor } from './app/core/interceptors/error.interceptor';
+import { timeoutInterceptor } from './app/core/interceptors/timeout.interceptor';
 
 bootstrapApplication(AppComponent, {
 	providers: [
 		{ provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
 		provideIonicAngular({ mode: 'md' }),
-		provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
+		provideHttpClient(withInterceptors([authInterceptor, timeoutInterceptor, errorInterceptor])),
 		provideAppInitializer(() => inject(ApiConfigService).carregarDoDispositivo()),
 		provideRouter(routes, withPreloading(PreloadAllModules), withComponentInputBinding()),
 	],

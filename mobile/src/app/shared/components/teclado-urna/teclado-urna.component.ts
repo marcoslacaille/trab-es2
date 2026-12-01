@@ -5,6 +5,7 @@ import { backspaceOutline, checkmarkDoneOutline } from 'ionicons/icons';
 
 import type { CandidatoNaCedula, Cargo } from '../../../core/types/dominio.types';
 import { ROTULO_CARGO } from '../../../core/types/dominio.types';
+import { numeroValidoParaCargo } from '../../utils/validadores.util';
 
 @Component({
 	selector: 'app-teclado-urna',
@@ -31,13 +32,17 @@ export class TecladoUrnaComponent {
 		return Array.from({ length: total }, (_, idx) => valor[idx] ?? '');
 	});
 	readonly numeroCompleto = computed(() => this.numeroDigitado().length === this.digitosEsperados());
+	readonly numeroComZeroInicial = computed(() => this.numeroDigitado().startsWith('0'));
+	readonly numeroValido = computed(
+		() => this.numeroCompleto() && numeroValidoParaCargo(this.numeroDigitado(), this.cargo()),
+	);
 	readonly candidatoEncontrado = computed<CandidatoNaCedula | null>(() => {
-		if (!this.numeroCompleto()) {
+		if (!this.numeroValido()) {
 			return null;
 		}
 		return this.candidatos().find((c) => c.numero === this.numeroDigitado()) ?? null;
 	});
-	readonly avisoNulo = computed(() => this.numeroCompleto() && this.candidatoEncontrado() === null);
+	readonly avisoNulo = computed(() => this.numeroValido() && this.candidatoEncontrado() === null);
 
 	constructor() {
 		addIcons({ backspaceOutline, checkmarkDoneOutline });
@@ -74,7 +79,7 @@ export class TecladoUrnaComponent {
 	}
 
 	enviarNumero(): void {
-		if (!this.numeroCompleto() || this.ocupado()) {
+		if (!this.numeroValido() || this.ocupado()) {
 			return;
 		}
 		this.registrarNumero.emit(this.numeroDigitado());

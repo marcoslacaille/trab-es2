@@ -24,7 +24,8 @@
 				</span>
 				<strong>{{ lider.nome_urna }} ({{ lider.partido_sigla }} · {{ lider.numero }})</strong>
 				<small>
-					{{ formatarContagem(lider.votos) }} voto(s) · {{ lider.percentual_validos }}% dos válidos
+					{{ formatarContagem(lider.votos) }} voto(s) ·
+					{{ formatarPercentual(lider.percentual_validos) }} dos válidos
 					@if (resultado().criterio === 'DESEMPATE_POR_IDADE') {
 						· Critério: maior idade
 					}
@@ -49,7 +50,7 @@
 					</div>
 					<!--linha-nome-bloco-->
 					<div class="linha-numeros">
-						<strong>{{ cand.percentual_validos }}%</strong>
+						<strong>{{ formatarPercentual(cand.percentual_validos) }}</strong>
 						<span>{{ formatarContagem(cand.votos) }} voto(s)</span>
 					</div>
 					<!--linha-numeros-->

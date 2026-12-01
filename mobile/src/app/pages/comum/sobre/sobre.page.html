@@ -24,14 +24,14 @@
 			<h2 class="titulo-secao">Integrantes do Grupo</h2>
 			<div class="lista-integrantes" data-testid="lista-integrantes">
 				@for (membro of integrantes; track membro.nome) {
-				<div class="item-integrante">
-					<ion-icon name="person-circle-outline" aria-hidden="true"></ion-icon>
-					<div>
-						<strong>{{ membro.nome }}</strong>
-						<span>{{ membro.curso }} · {{ membro.instituicao }}</span>
+					<div class="item-integrante">
+						<ion-icon name="person-circle-outline" aria-hidden="true"></ion-icon>
+						<div>
+							<strong>{{ membro.nome }}</strong>
+							<span>{{ membro.curso }} · {{ membro.instituicao }}</span>
+						</div>
 					</div>
-				</div>
-				<!--item-integrante-->
+					<!--item-integrante-->
 				}
 			</div>
 			<!--lista-integrantes-->

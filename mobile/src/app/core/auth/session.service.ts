@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { NavController } from '@ionic/angular';
 
 import { ApiConfigService } from '../config/api-config.service';
 import type { LoginResposta, Perfil, UsuarioResposta } from '../types/dominio.types';
@@ -7,21 +8,37 @@ import type { LoginResposta, Perfil, UsuarioResposta } from '../types/dominio.ty
 @Injectable({ providedIn: 'root' })
 export class SessionService {
 	private readonly router = inject(Router);
+	private readonly navCtrl = inject(NavController, { optional: true });
 	private readonly apiConfig = inject(ApiConfigService);
 
 	private readonly tokenSignal = signal<string | null>(null);
 	private readonly usuarioSignal = signal<UsuarioResposta | null>(null);
 	private readonly expiraEmSignal = signal<Date | null>(null);
+	private readonly origemTokenSignal = signal<string | null>(null);
 	private readonly avisoSessaoSignal = signal<string | null>(null);
 
 	private timerExpiracao: ReturnType<typeof setTimeout> | null = null;
+	private sequenciaSessao = 0;
+	private sessaoAtiva = 0;
 	private readonly listenersLimpeza = new Set<() => void>();
 
 	readonly usuario = this.usuarioSignal.asReadonly();
 	readonly expiraEm = this.expiraEmSignal.asReadonly();
 	readonly avisoSessao = this.avisoSessaoSignal.asReadonly();
+	readonly origemToken = this.origemTokenSignal.asReadonly();
 	readonly perfil = computed<Perfil | null>(() => this.usuarioSignal()?.perfil ?? null);
-	readonly estaAutenticado = computed<boolean>(() => {
+
+	constructor() {
+		this.apiConfig.aoTrocarServidor(() => {
+			const tinhaSessao = this.tokenSignal() !== null || this.usuarioSignal() !== null;
+			this.encerrarSessao(
+				tinhaSessao ? 'Servidor alterado. Faça login novamente na nova API.' : undefined,
+				tinhaSessao,
+			);
+		});
+	}
+
+	estaAutenticado(): boolean {
 		const token = this.tokenSignal();
 		const expira = this.expiraEmSignal();
 		if (!token || !this.usuarioSignal()) {
@@ -31,12 +48,14 @@ export class SessionService {
 			return false;
 		}
 		return true;
-	});
+	}
 
-	constructor() {
-		this.apiConfig.aoTrocarServidor(() => {
-			this.encerrarSessao('Servidor alterado. Faça login novamente na nova API.', false);
-		});
+	temTokenEmMemoria(): boolean {
+		return this.tokenSignal() !== null;
+	}
+
+	sessaoAtualId(): number {
+		return this.sessaoAtiva;
 	}
 
 	obterToken(): string | null {
@@ -51,12 +70,15 @@ export class SessionService {
 		return () => this.listenersLimpeza.delete(callback);
 	}
 
-	iniciarSessao(resposta: LoginResposta): void {
+	iniciarSessao(resposta: LoginResposta, origemEmitida?: string | null): void {
 		this.cancelarTimer();
+		this.sequenciaSessao += 1;
+		this.sessaoAtiva = this.sequenciaSessao;
 		const expira = new Date(resposta.expira_em);
 		this.tokenSignal.set(resposta.access_token);
 		this.usuarioSignal.set(resposta.usuario);
 		this.expiraEmSignal.set(Number.isNaN(expira.getTime()) ? null : expira);
+		this.origemTokenSignal.set(origemEmitida ?? this.apiConfig.origemApi());
 		this.avisoSessaoSignal.set(null);
 		this.agendarExpiracao(expira);
 	}
@@ -75,9 +97,11 @@ export class SessionService {
 
 	encerrarSessao(motivo?: string, redirecionar = true): void {
 		this.cancelarTimer();
+		this.sessaoAtiva = 0;
 		this.tokenSignal.set(null);
 		this.usuarioSignal.set(null);
 		this.expiraEmSignal.set(null);
+		this.origemTokenSignal.set(null);
 		if (motivo) {
 			this.avisoSessaoSignal.set(motivo);
 		}
@@ -85,7 +109,11 @@ export class SessionService {
 			listener();
 		}
 		if (redirecionar) {
-			void this.router.navigateByUrl('/login', { replaceUrl: true });
+			if (this.navCtrl) {
+				void this.navCtrl.navigateRoot('/login', { animated: false });
+			} else {
+				void this.router.navigateByUrl('/login', { replaceUrl: true });
+			}
 		}
 	}
 

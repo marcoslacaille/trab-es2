@@ -1,3 +1,4 @@
+import type { OnDestroy } from '@angular/core';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonButton, IonContent, IonIcon, ModalController } from '@ionic/angular';
@@ -35,7 +36,7 @@ import { formatarCpf, formatarDataBr, formatarDataHoraBr } from '../../../shared
 	styleUrls: ['./conta.page.scss'],
 	imports: [CabecalhoSessaoComponent, EstadoTelaComponent, IonButton, IonContent, IonIcon, RouterLink],
 })
-export class ContaPage {
+export class ContaPage implements OnDestroy {
 	private readonly authService = inject(AuthService);
 	private readonly eleitorService = inject(EleitorService);
 	private readonly candidatoService = inject(CandidatoService);
@@ -53,6 +54,9 @@ export class ContaPage {
 	readonly dadosEleitor = signal<EleitorResposta | null>(null);
 	readonly dadosCandidato = signal<CandidatoResposta | null>(null);
 
+	private geracaoCarga = 0;
+	private readonly removerListenerSessao: () => void;
+
 	readonly apiUrl = this.apiConfig.apiUrl;
 	readonly expiraFormatado = computed(() => formatarDataHoraBr(this.session.expiraEm()?.toISOString()));
 	readonly rotuloPerfil = computed(() => {
@@ -66,6 +70,20 @@ export class ContaPage {
 
 	constructor() {
 		addIcons({ logOutOutline, peopleOutline, personCircleOutline, refreshOutline, serverOutline });
+		this.removerListenerSessao = this.session.aoLimparSessao(() => {
+			this.geracaoCarga += 1;
+			this.usuarioLogado.set(null);
+			this.dadosEleitor.set(null);
+			this.dadosCandidato.set(null);
+			this.erroMensagem.set('');
+			this.erroCodigo.set('');
+			this.ehErroRede.set(false);
+		});
+	}
+
+	ngOnDestroy(): void {
+		this.geracaoCarga += 1;
+		this.removerListenerSessao();
 	}
 
 	ionViewWillEnter(): void {
@@ -73,6 +91,11 @@ export class ContaPage {
 	}
 
 	async carregarDados(): Promise<void> {
+		if (!this.session.estaAutenticado()) {
+			return;
+		}
+		this.geracaoCarga += 1;
+		const geracao = this.geracaoCarga;
 		this.estado.set('carregando');
 		this.erroMensagem.set('');
 		this.erroCodigo.set('');
@@ -80,19 +103,31 @@ export class ContaPage {
 
 		try {
 			const me = await firstValueFrom(this.authService.consultarUsuarioLogado());
+			if (geracao !== this.geracaoCarga || !this.session.estaAutenticado()) {
+				return;
+			}
 			this.usuarioLogado.set(me);
 			this.dadosEleitor.set(null);
 			this.dadosCandidato.set(null);
 
 			if (me.perfil === 'ELEITOR') {
 				const eleitor = await firstValueFrom(this.eleitorService.obterMeusDados());
+				if (geracao !== this.geracaoCarga || !this.session.estaAutenticado()) {
+					return;
+				}
 				this.dadosEleitor.set(eleitor);
 			} else if (me.perfil === 'CANDIDATO') {
 				const candidato = await firstValueFrom(this.candidatoService.obterMeusDados());
+				if (geracao !== this.geracaoCarga || !this.session.estaAutenticado()) {
+					return;
+				}
 				this.dadosCandidato.set(candidato);
 			}
 			this.estado.set('pronto');
 		} catch (erro) {
+			if (geracao !== this.geracaoCarga || !this.session.estaAutenticado()) {
+				return;
+			}
 			const mapeado = this.errorMapper.mapear(erro);
 			this.erroMensagem.set(mapeado.mensagem);
 			this.erroCodigo.set(mapeado.codigo);
@@ -104,6 +139,10 @@ export class ContaPage {
 	async abrirServidor(): Promise<void> {
 		const modal = await this.modalCtrl.create({ component: ModalServidorComponent });
 		await modal.present();
+		const { role } = await modal.onWillDismiss();
+		if (role === 'saved' && this.session.estaAutenticado()) {
+			void this.carregarDados();
+		}
 	}
 
 	sair(): void {

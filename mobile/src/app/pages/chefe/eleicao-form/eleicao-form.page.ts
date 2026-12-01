@@ -1,3 +1,4 @@
+import type { OnDestroy } from '@angular/core';
 import { Component, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -14,6 +15,7 @@ import {
 } from '@ionic/angular';
 import { finalize } from 'rxjs';
 
+import { SessionService } from '../../../core/auth/session.service';
 import type { ErroApi } from '../../../core/errors/error-mapper.service';
 import { ErrorMapperService } from '../../../core/errors/error-mapper.service';
 import type { TelaComAlteracoesPendentes } from '../../../core/guards/alteracoes-nao-salvas.guard';
@@ -45,14 +47,17 @@ import {
 		ReactiveFormsModule,
 	],
 })
-export class EleicaoFormPage implements ViewWillEnter, TelaComAlteracoesPendentes {
+export class EleicaoFormPage implements ViewWillEnter, OnDestroy, TelaComAlteracoesPendentes {
 	private readonly fb = inject(FormBuilder);
 	private readonly route = inject(ActivatedRoute);
 	private readonly router = inject(Router);
+	private readonly session = inject(SessionService);
 	private readonly eleicaoService = inject(EleicaoService);
 	private readonly errorMapper = inject(ErrorMapperService);
 	private readonly toastCtrl = inject(ToastController);
 	private readonly elRef = inject(ElementRef<HTMLElement>);
+
+	private readonly removerListenerSessao: () => void;
 
 	readonly eleicaoId = signal<number | null>(null);
 	readonly original = signal<EleicaoResposta | null>(null);
@@ -81,9 +86,22 @@ export class EleicaoFormPage implements ViewWillEnter, TelaComAlteracoesPendente
 		horario_encerramento: ['17:00', [Validators.required]],
 	});
 
+	constructor() {
+		this.removerListenerSessao = this.session.aoLimparSessao(() => {
+			this.original.set(null);
+			this.erroCarga.set(null);
+			this.erroEnvio.set(null);
+			this.form.markAsPristine();
+		});
+	}
+
+	ngOnDestroy(): void {
+		this.removerListenerSessao();
+	}
+
 	@HostListener('window:beforeunload', ['$event'])
 	avisarAntesDeDescarregar(evento: BeforeUnloadEvent): void {
-		if (this.temAlteracoesNaoSalvas()) {
+		if (this.session.estaAutenticado() && this.temAlteracoesNaoSalvas()) {
 			evento.preventDefault();
 		}
 	}

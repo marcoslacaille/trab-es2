@@ -1,3 +1,4 @@
+import type { OnDestroy } from '@angular/core';
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
@@ -16,6 +17,7 @@ import {
 import type { ViewWillEnter } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { addOutline } from 'ionicons/icons';
+import type { Subscription } from 'rxjs';
 import { finalize } from 'rxjs';
 
 import { SessionService } from '../../../core/auth/session.service';
@@ -51,7 +53,7 @@ type FiltroStatus = 'TODAS' | StatusEleicao;
 		RouterLink,
 	],
 })
-export class EleicoesPage implements ViewWillEnter {
+export class EleicoesPage implements ViewWillEnter, OnDestroy {
 	private readonly eleicaoService = inject(EleicaoService);
 	private readonly session = inject(SessionService);
 	private readonly errorMapper = inject(ErrorMapperService);
@@ -70,6 +72,10 @@ export class EleicoesPage implements ViewWillEnter {
 	readonly erro = signal<ErroApi | null>(null);
 	readonly erroAcao = signal<ErroApi | null>(null);
 
+	private subLista: Subscription | null = null;
+	private geracaoLista = 0;
+	private readonly removerListenerSessao: () => void;
+
 	readonly estadoTela = computed<TipoEstadoTela>(() => {
 		if (this.carregando() && this.eleicoes().length === 0) {
 			return 'carregando';
@@ -85,6 +91,21 @@ export class EleicoesPage implements ViewWillEnter {
 
 	constructor() {
 		addIcons({ addOutline });
+		this.removerListenerSessao = this.session.aoLimparSessao(() => {
+			this.subLista?.unsubscribe();
+			this.subLista = null;
+			this.geracaoLista += 1;
+			this.eleicoes.set([]);
+			this.erro.set(null);
+			this.erroAcao.set(null);
+			this.carregando.set(false);
+			this.acaoEmAndamentoId.set(null);
+		});
+	}
+
+	ngOnDestroy(): void {
+		this.subLista?.unsubscribe();
+		this.removerListenerSessao();
 	}
 
 	ionViewWillEnter(): void {
@@ -108,23 +129,39 @@ export class EleicoesPage implements ViewWillEnter {
 	}
 
 	carregarEleicoes(eventoRefresher?: CustomEvent): void {
+		if (!this.session.estaAutenticado()) {
+			(eventoRefresher?.target as HTMLIonRefresherElement | undefined)?.complete();
+			return;
+		}
+		this.subLista?.unsubscribe();
+		this.geracaoLista += 1;
+		const geracao = this.geracaoLista;
+
 		const status = this.filtroStatus() === 'TODAS' ? undefined : (this.filtroStatus() as StatusEleicao);
 		this.carregando.set(true);
 		this.erro.set(null);
 
-		this.eleicaoService
+		this.subLista = this.eleicaoService
 			.listar(status)
 			.pipe(
 				finalize(() => {
-					this.carregando.set(false);
+					if (geracao === this.geracaoLista) {
+						this.carregando.set(false);
+					}
 					(eventoRefresher?.target as HTMLIonRefresherElement | undefined)?.complete();
 				}),
 			)
 			.subscribe({
 				next: (lista) => {
+					if (geracao !== this.geracaoLista || !this.session.estaAutenticado()) {
+						return;
+					}
 					this.eleicoes.set(lista);
 				},
 				error: (err: unknown) => {
+					if (geracao !== this.geracaoLista || !this.session.estaAutenticado()) {
+						return;
+					}
 					this.erro.set(this.errorMapper.mapear(err));
 				},
 			});
@@ -152,7 +189,7 @@ export class EleicoesPage implements ViewWillEnter {
 		});
 		await modal.present();
 		const { role } = await modal.onWillDismiss();
-		if (role === 'saved') {
+		if (role === 'saved' && this.session.estaAutenticado()) {
 			this.carregarEleicoes();
 		}
 	}

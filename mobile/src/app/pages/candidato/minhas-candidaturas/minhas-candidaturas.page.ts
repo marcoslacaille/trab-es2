@@ -1,3 +1,4 @@
+import type { OnDestroy } from '@angular/core';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { ViewWillEnter } from '@ionic/angular';
@@ -11,8 +12,10 @@ import {
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { barChartOutline, trophyOutline } from 'ionicons/icons';
+import type { Subscription } from 'rxjs';
 import { finalize, forkJoin } from 'rxjs';
 
+import { SessionService } from '../../../core/auth/session.service';
 import type { ErroApi } from '../../../core/errors/error-mapper.service';
 import { ErrorMapperService } from '../../../core/errors/error-mapper.service';
 import type { CandidaturaResposta, EleicaoResposta } from '../../../core/types/dominio.types';
@@ -44,9 +47,10 @@ interface CandidaturaEnriquecida {
 		RouterLink,
 	],
 })
-export class MinhasCandidaturasPage implements ViewWillEnter {
+export class MinhasCandidaturasPage implements ViewWillEnter, OnDestroy {
 	private readonly candidaturaService = inject(CandidaturaService);
 	private readonly eleicaoService = inject(EleicaoService);
+	private readonly session = inject(SessionService);
 	private readonly errorMapper = inject(ErrorMapperService);
 	private readonly modalCtrl = inject(ModalController);
 
@@ -56,6 +60,10 @@ export class MinhasCandidaturasPage implements ViewWillEnter {
 	readonly itens = signal<CandidaturaEnriquecida[]>([]);
 	readonly carregando = signal(false);
 	readonly erro = signal<ErroApi | null>(null);
+
+	private subCarga: Subscription | null = null;
+	private geracaoCarga = 0;
+	private readonly removerListenerSessao: () => void;
 
 	readonly estadoTela = computed<TipoEstadoTela>(() => {
 		if (this.carregando() && this.itens().length === 0) {
@@ -72,6 +80,19 @@ export class MinhasCandidaturasPage implements ViewWillEnter {
 
 	constructor() {
 		addIcons({ barChartOutline, trophyOutline });
+		this.removerListenerSessao = this.session.aoLimparSessao(() => {
+			this.subCarga?.unsubscribe();
+			this.subCarga = null;
+			this.geracaoCarga += 1;
+			this.itens.set([]);
+			this.erro.set(null);
+			this.carregando.set(false);
+		});
+	}
+
+	ngOnDestroy(): void {
+		this.subCarga?.unsubscribe();
+		this.removerListenerSessao();
 	}
 
 	ionViewWillEnter(): void {
@@ -79,21 +100,34 @@ export class MinhasCandidaturasPage implements ViewWillEnter {
 	}
 
 	carregar(eventoRefresher?: CustomEvent): void {
+		if (!this.session.estaAutenticado()) {
+			(eventoRefresher?.target as HTMLIonRefresherElement | undefined)?.complete();
+			return;
+		}
+		this.subCarga?.unsubscribe();
+		this.geracaoCarga += 1;
+		const geracao = this.geracaoCarga;
+
 		this.carregando.set(true);
 		this.erro.set(null);
 
-		forkJoin({
+		this.subCarga = forkJoin({
 			candidaturas: this.candidaturaService.listarMinhas(),
 			eleicoes: this.eleicaoService.listar(),
 		})
 			.pipe(
 				finalize(() => {
-					this.carregando.set(false);
+					if (geracao === this.geracaoCarga) {
+						this.carregando.set(false);
+					}
 					(eventoRefresher?.target as HTMLIonRefresherElement | undefined)?.complete();
 				}),
 			)
 			.subscribe({
 				next: ({ candidaturas, eleicoes }) => {
+					if (geracao !== this.geracaoCarga || !this.session.estaAutenticado()) {
+						return;
+					}
 					const mapaEleicoes = new Map(eleicoes.map((e) => [e.id, e]));
 					this.itens.set(
 						candidaturas.map((candidatura) => ({
@@ -103,6 +137,9 @@ export class MinhasCandidaturasPage implements ViewWillEnter {
 					);
 				},
 				error: (err: unknown) => {
+					if (geracao !== this.geracaoCarga || !this.session.estaAutenticado()) {
+						return;
+					}
 					this.erro.set(this.errorMapper.mapear(err));
 				},
 			});
@@ -114,7 +151,7 @@ export class MinhasCandidaturasPage implements ViewWillEnter {
 		});
 		await modal.present();
 		const { role } = await modal.onWillDismiss();
-		if (role === 'saved') {
+		if (role === 'saved' && this.session.estaAutenticado()) {
 			this.carregar();
 		}
 	}
