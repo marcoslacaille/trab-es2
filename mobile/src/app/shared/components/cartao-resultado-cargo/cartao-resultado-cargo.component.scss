@@ -1,0 +1,162 @@
+.resultado-topo{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.resultado-cargo{
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+    color: #12335e;
+}
+
+.badge-situacao{
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.badge-situacao--definido{
+    background: var(--eleicao-verde-suave);
+    color: #155c39;
+}
+
+.badge-situacao--empate{
+    background: var(--eleicao-ambar-suave);
+    color: #8a5100;
+}
+
+.badge-situacao--sem-votos{
+    background: #e7ebf2;
+    color: #4a5468;
+}
+
+.destaque-lider{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--eleicao-azul-suave);
+    color: #12335e;
+    margin-bottom: 12px;
+}
+
+.destaque-lider ion-icon{
+    font-size: 24px;
+    color: #1b4b8a;
+    flex-shrink: 0;
+}
+
+.destaque-texto{
+    display: flex;
+    flex-direction: column;
+    font-size: 13px;
+}
+
+.destaque-rotulo{
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #1b4b8a;
+}
+
+.lista-candidatos{
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.linha-candidato{
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: #f9fbfe;
+    border: 1px solid #e6ecf5;
+}
+
+.linha-candidato--lider{
+    border-color: #9ec0e8;
+    background: #f2f7fe;
+}
+
+.linha-cabecalho{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.linha-nome-bloco{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.cand-nome{
+    display: block;
+    font-size: 14px;
+    color: #1c2230;
+}
+
+.cand-partido{
+    font-size: 11px;
+    color: var(--eleicao-texto-suave);
+}
+
+.linha-numeros{
+    text-align: right;
+    font-size: 12px;
+}
+
+.linha-numeros strong{
+    display: block;
+    font-size: 14px;
+    color: #12335e;
+}
+
+.barra-trilha{
+    width: 100%;
+    height: 7px;
+    border-radius: 999px;
+    background: #dfe7f2;
+    overflow: hidden;
+}
+
+.barra-preenchida{
+    height: 100%;
+    border-radius: 999px;
+    background: #1b4b8a;
+}
+
+.resumo-totais{
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    padding-top: 10px;
+    border-top: 1px solid var(--eleicao-borda);
+}
+
+.total-item{
+    text-align: center;
+    background: #f4f6fa;
+    border-radius: 8px;
+    padding: 6px 4px;
+}
+
+.total-item span{
+    display: block;
+    font-size: 11px;
+    color: var(--eleicao-texto-suave);
+}
+
+.total-item strong{
+    font-size: 14px;
+    color: #12335e;
+}

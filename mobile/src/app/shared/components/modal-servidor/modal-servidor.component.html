@@ -1,0 +1,106 @@
+<ion-header>
+	<ion-toolbar>
+		<ion-title>Servidor da API</ion-title>
+		<ion-buttons slot="end">
+			<ion-button (click)="fechar()" aria-label="Fechar">
+				<ion-icon slot="icon-only" name="close-outline"></ion-icon>
+			</ion-button>
+		</ion-buttons>
+	</ion-toolbar>
+</ion-header>
+
+<ion-content>
+	<div class="pagina-container">
+		<div class="cartao-base">
+			<h2 class="titulo-secao">Endereço do Back-End FastAPI</h2>
+			<p class="subtitulo-secao">
+				Configure a URL sem precisar recompilar o APK. Ao alterar o endereço, a sessão atual é
+				encerrada por segurança.
+			</p>
+
+			<ion-item lines="outline" class="campo-url">
+				<ion-label position="stacked">URL base da API</ion-label>
+				<ion-input
+					type="url"
+					[(ngModel)]="urlDigitada"
+					placeholder="http://127.0.0.1:8000"
+					autocomplete="off"
+					autocorrect="off"
+					inputmode="url"
+					data-testid="input-url-servidor"
+				></ion-input>
+			</ion-item>
+
+			<div class="dicas-url">
+				<p><strong>Cabo USB (adb reverse):</strong> <code>http://127.0.0.1:8000</code></p>
+				<p><strong>Rede local / Hotspot:</strong> <code>http://&lt;IP-DO-PC&gt;:8000</code></p>
+				<p><strong>Túnel HTTPS:</strong> <code>https://&lt;subdominio&gt;.trycloudflare.com</code></p>
+			</div>
+			<!--dicas-url-->
+
+			@if (erroValidacao()) {
+				<div class="alerta-inline alerta-inline--erro" role="alert">
+					{{ erroValidacao() }}
+				</div>
+				<!--alerta-inline-->
+			}
+
+			@if (resultadoTeste(); as res) {
+				<div
+					class="alerta-inline"
+					[class.alerta-inline--sucesso]="res.ok"
+					[class.alerta-inline--erro]="!res.ok"
+					role="status"
+					data-testid="resultado-teste-servidor"
+				>
+					<div class="linha-resultado">
+						<ion-icon
+							[name]="res.ok ? 'checkmark-circle-outline' : 'warning-outline'"
+							aria-hidden="true"
+						></ion-icon>
+						<span>{{ res.mensagem }}</span>
+					</div>
+					<!--linha-resultado-->
+				</div>
+				<!--alerta-inline-->
+			}
+
+			<div class="acoes-modal">
+				<ion-button
+					expand="block"
+					fill="outline"
+					color="primary"
+					[disabled]="testando() || salvando()"
+					(click)="testar()"
+					data-testid="btn-testar-servidor"
+				>
+					@if (testando()) {
+						<ion-spinner slot="start" name="dots"></ion-spinner>
+					} @else {
+						<ion-icon slot="start" name="pulse-outline"></ion-icon>
+					}
+					Testar conexão (/health)
+				</ion-button>
+
+				<ion-button
+					expand="block"
+					color="primary"
+					[disabled]="testando() || salvando()"
+					(click)="salvar()"
+					data-testid="btn-salvar-servidor"
+				>
+					<ion-icon slot="start" name="save-outline"></ion-icon>
+					Salvar endereço
+				</ion-button>
+
+				<ion-button expand="block" fill="clear" color="medium" size="small" (click)="usarPadrao()">
+					<ion-icon slot="start" name="refresh-outline"></ion-icon>
+					Restaurar padrão ({{ urlPadrao }})
+				</ion-button>
+			</div>
+			<!--acoes-modal-->
+		</div>
+		<!--cartao-base-->
+	</div>
+	<!--pagina-container-->
+</ion-content>

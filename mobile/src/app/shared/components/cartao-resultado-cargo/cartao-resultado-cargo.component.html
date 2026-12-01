@@ -1,0 +1,92 @@
+<article class="cartao-base cartao-resultado" [attr.data-testid]="'resultado-cargo-' + resultado().cargo">
+	<div class="resultado-topo">
+		<h3 class="resultado-cargo">{{ nomeCargo() }}</h3>
+		<span
+			class="badge-situacao"
+			[class.badge-situacao--definido]="resultado().situacao === 'DEFINIDO'"
+			[class.badge-situacao--empate]="resultado().situacao === 'EMPATE'"
+			[class.badge-situacao--sem-votos]="resultado().situacao === 'SEM_VOTOS_VALIDOS'"
+		>
+			{{ rotuloSituacao() }}
+		</span>
+	</div>
+	<!--resultado-topo-->
+
+	@if (resultado().mais_votado; as lider) {
+		<div class="destaque-lider">
+			<ion-icon
+				[name]="tipo() === 'FINAL' ? 'trophy-outline' : 'ribbon-outline'"
+				aria-hidden="true"
+			></ion-icon>
+			<div class="destaque-texto">
+				<span class="destaque-rotulo">
+					{{ tipo() === 'FINAL' ? 'Mais votado' : 'Liderando até agora' }}
+				</span>
+				<strong>{{ lider.nome_urna }} ({{ lider.partido_sigla }} · {{ lider.numero }})</strong>
+				<small>
+					{{ lider.votos }} voto(s) · {{ lider.percentual_validos }}% dos válidos
+					@if (resultado().criterio === 'DESEMPATE_POR_IDADE') {
+						· Critério: maior idade
+					}
+				</small>
+			</div>
+			<!--destaque-texto-->
+		</div>
+		<!--destaque-lider-->
+	}
+
+	<div class="lista-candidatos">
+		@for (cand of resultado().candidatos; track cand.numero) {
+			<div class="linha-candidato" [class.linha-candidato--lider]="ehMaisVotado(cand.numero)">
+				<div class="linha-cabecalho">
+					<div class="linha-nome-bloco">
+						<span class="badge-numero">{{ cand.numero }}</span>
+						<div>
+							<strong class="cand-nome">{{ cand.nome_urna }}</strong>
+							<span class="cand-partido">{{ cand.partido_sigla }}</span>
+						</div>
+					</div>
+					<!--linha-nome-bloco-->
+					<div class="linha-numeros">
+						<strong>{{ cand.percentual_validos }}%</strong>
+						<span>{{ cand.votos }} voto(s)</span>
+					</div>
+					<!--linha-numeros-->
+				</div>
+				<!--linha-cabecalho-->
+				<div class="barra-trilha">
+					<div class="barra-preenchida" [style.width]="larguraBarra(cand.percentual_validos)"></div>
+					<!--barra-preenchida-->
+				</div>
+				<!--barra-trilha-->
+			</div>
+			<!--linha-candidato-->
+		}
+	</div>
+	<!--lista-candidatos-->
+
+	<div class="resumo-totais">
+		<div class="total-item">
+			<span>Total</span>
+			<strong>{{ resultado().total_votos }}</strong>
+		</div>
+		<!--total-item-->
+		<div class="total-item">
+			<span>Válidos</span>
+			<strong>{{ resultado().votos_validos }}</strong>
+		</div>
+		<!--total-item-->
+		<div class="total-item">
+			<span>Brancos</span>
+			<strong>{{ resultado().brancos }}</strong>
+		</div>
+		<!--total-item-->
+		<div class="total-item">
+			<span>Nulos</span>
+			<strong>{{ resultado().nulos }}</strong>
+		</div>
+		<!--total-item-->
+	</div>
+	<!--resumo-totais-->
+</article>
+<!--cartao-resultado-->

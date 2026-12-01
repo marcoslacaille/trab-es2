@@ -1,0 +1,139 @@
+<section class="urna-wrapper">
+	<div class="urna-tela">
+		<div class="urna-cargo-topo">
+			<span class="urna-etiqueta">SEU VOTO PARA</span>
+			<h3 class="urna-cargo-nome">{{ nomeCargo() }}</h3>
+		</div>
+		<!--urna-cargo-topo-->
+
+		<div class="visor-digitos" aria-label="Número digitado">
+			@for (digito of slotsVisor(); track $index) {
+				<div class="visor-casa" [class.visor-casa--preenchida]="digito !== ''">
+					{{ digito }}
+				</div>
+				<!--visor-casa-->
+			}
+		</div>
+		<!--visor-digitos-->
+
+		<div class="urna-feedback">
+			@if (candidatoEncontrado(); as cand) {
+				<div class="urna-candidato-preview">
+					<strong>{{ cand.nome_urna }}</strong>
+					<span>Partido: {{ cand.partido_sigla }} · Nº {{ cand.numero }}</span>
+				</div>
+				<!--urna-candidato-preview-->
+			} @else if (avisoNulo()) {
+				<div class="urna-aviso-nulo">
+					<strong>Número sem candidato cadastrado</strong>
+					<span>Ao registrar, este voto será computado como <strong>VOTO NULO</strong>.</span>
+				</div>
+				<!--urna-aviso-nulo-->
+			} @else {
+				<p class="urna-instrucao">
+					Digite {{ digitosEsperados() }} dígitos para {{ nomeCargo() }} ou escolha
+					<strong>BRANCO</strong>.
+				</p>
+			}
+		</div>
+		<!--urna-feedback-->
+	</div>
+	<!--urna-tela-->
+
+	<div class="urna-teclado">
+		<div class="grade-numerica">
+			@for (tecla of teclas; track tecla) {
+				<button
+					type="button"
+					class="tecla-num"
+					[disabled]="ocupado()"
+					(click)="digitar(tecla)"
+					[attr.data-testid]="'tecla-' + tecla"
+				>
+					{{ tecla }}
+				</button>
+			}
+			<button
+				type="button"
+				class="tecla-num tecla-num--aux"
+				[disabled]="ocupado() || !numeroDigitado()"
+				(click)="apagarUltimo()"
+				aria-label="Apagar último dígito"
+			>
+				<ion-icon name="backspace-outline"></ion-icon>
+			</button>
+			<button
+				type="button"
+				class="tecla-num"
+				[disabled]="ocupado()"
+				(click)="digitar('0')"
+				data-testid="tecla-0"
+			>
+				0
+			</button>
+			<div class="tecla-vazia"></div>
+			<!--tecla-vazia-->
+		</div>
+		<!--grade-numerica-->
+
+		<div class="acoes-urna">
+			<ion-button
+				class="btn-urna-branco"
+				fill="outline"
+				color="medium"
+				[disabled]="ocupado()"
+				(click)="enviarBranco()"
+				data-testid="btn-urna-branco"
+			>
+				BRANCO
+			</ion-button>
+			<ion-button
+				class="btn-urna-corrige"
+				color="warning"
+				[disabled]="ocupado()"
+				(click)="corrigir()"
+				data-testid="btn-urna-corrige"
+			>
+				CORRIGE
+			</ion-button>
+			<ion-button
+				class="btn-urna-confirma"
+				color="success"
+				[disabled]="ocupado() || !numeroCompleto()"
+				(click)="enviarNumero()"
+				data-testid="btn-urna-registrar"
+			>
+				<ion-icon slot="start" name="checkmark-done-outline"></ion-icon>
+				REGISTRAR
+			</ion-button>
+		</div>
+		<!--acoes-urna-->
+	</div>
+	<!--urna-teclado-->
+
+	@if (candidatos().length > 0) {
+		<div class="cola-candidatos">
+			<p class="cola-titulo">Candidatos deste cargo na cédula (toque para preencher):</p>
+			<div class="cola-lista">
+				@for (cand of candidatos(); track cand.numero) {
+					<button
+						type="button"
+						class="cola-item"
+						[disabled]="ocupado()"
+						(click)="selecionarCandidato(cand.numero)"
+						[attr.data-testid]="'cedula-cand-' + cand.numero"
+					>
+						<span class="badge-numero">{{ cand.numero }}</span>
+						<span class="cola-info">
+							<strong>{{ cand.nome_urna }}</strong>
+							<small>{{ cand.partido_sigla }}</small>
+						</span>
+					</button>
+				}
+			</div>
+			<!--cola-lista-->
+		</div>
+		<!--cola-candidatos-->
+	}
+</section>
+<!--urna-wrapper-->

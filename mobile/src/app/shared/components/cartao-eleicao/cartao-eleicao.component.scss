@@ -1,0 +1,41 @@
+.cartao-topo{
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.cartao-titulo-bloco{
+    min-width: 0;
+}
+
+.cartao-id{
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--eleicao-texto-suave);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.cartao-titulo{
+    margin: 2px 0 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: #12335e;
+}
+
+.cartao-metas{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    color: var(--eleicao-texto-suave);
+    font-size: 13px;
+}
+
+.meta-item{
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}

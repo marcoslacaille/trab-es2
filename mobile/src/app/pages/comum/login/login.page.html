@@ -1,0 +1,110 @@
+<ion-content>
+	<div class="login-wrap">
+		<div class="login-hero">
+			<div class="login-logo">
+				<ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
+			</div>
+			<!--login-logo-->
+			<span class="login-kicker">UNIRIO · Engenharia de Software II</span>
+			<h1 class="login-titulo">Eleição Eletrônica</h1>
+			<p class="login-sub">
+				Entre com seu CPF e senha. A interface e as permissões se ajustam ao perfil autenticado.
+			</p>
+		</div>
+		<!--login-hero-->
+
+		<div class="cartao-base login-card">
+			@if (avisoSessao()) {
+			<div class="alerta-inline alerta-inline--aviso" role="status" data-testid="aviso-sessao">
+				{{ avisoSessao() }}
+			</div>
+			<!--alerta-inline-->
+			} @if (erroLogin()) {
+			<div class="alerta-inline alerta-inline--erro" role="alert" data-testid="erro-login">
+				<p class="erro-texto">{{ erroLogin() }}</p>
+				@if (ehErroRede()) {
+				<ion-button size="small" fill="outline" color="danger" (click)="abrirServidor()">
+					Configurar servidor
+				</ion-button>
+				}
+			</div>
+			<!--alerta-inline-->
+			}
+
+			<form [formGroup]="form" (ngSubmit)="entrar()">
+				<ion-item lines="outline" class="campo-login">
+					<ion-label position="stacked">CPF</ion-label>
+					<ion-input
+						formControlName="cpf"
+						type="text"
+						inputmode="numeric"
+						placeholder="000.000.000-00"
+						autocomplete="username"
+						data-testid="input-cpf"
+					></ion-input>
+				</ion-item>
+
+				<ion-item lines="outline" class="campo-login">
+					<ion-label position="stacked">Senha</ion-label>
+					<ion-input
+						formControlName="senha"
+						type="password"
+						placeholder="Digite sua senha"
+						autocomplete="current-password"
+						data-testid="input-senha"
+					></ion-input>
+				</ion-item>
+
+				<ion-button
+					type="submit"
+					expand="block"
+					color="primary"
+					class="btn-entrar"
+					[disabled]="entrando()"
+					data-testid="btn-entrar"
+				>
+					@if (entrando()) {
+					<ion-spinner slot="start" name="dots"></ion-spinner>
+					} @else {
+					<ion-icon slot="start" name="log-in-outline"></ion-icon>
+					} Entrar
+				</ion-button>
+			</form>
+		</div>
+		<!--cartao-base-->
+
+		<div class="cartao-base servidor-bar">
+			<div class="servidor-info">
+				<span class="servidor-rotulo">API configurada</span>
+				<code class="servidor-url" data-testid="url-api-atual">{{ apiUrl() }}</code>
+			</div>
+			<!--servidor-info-->
+			<ion-button
+				fill="outline"
+				size="small"
+				color="primary"
+				(click)="abrirServidor()"
+				data-testid="btn-abrir-servidor"
+			>
+				<ion-icon slot="start" name="server-outline"></ion-icon>
+				Servidor
+			</ion-button>
+		</div>
+		<!--cartao-base-->
+
+		<div class="login-rodape">
+			<ion-button
+				fill="clear"
+				color="primary"
+				size="small"
+				(click)="abrirIntegrantes()"
+				data-testid="btn-integrantes"
+			>
+				<ion-icon slot="start" name="people-outline"></ion-icon>
+				Integrantes do grupo
+			</ion-button>
+		</div>
+		<!--login-rodape-->
+	</div>
+	<!--login-wrap-->
+</ion-content>

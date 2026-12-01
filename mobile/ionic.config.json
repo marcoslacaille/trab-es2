@@ -1,0 +1,7 @@
+{
+	"name": "eleicao-eletronica-mobile",
+	"integrations": {
+		"capacitor": {}
+	},
+	"type": "angular-standalone"
+}
