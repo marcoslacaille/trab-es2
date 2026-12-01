@@ -3,29 +3,35 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ApiConfigService, SEM_AUTH, extrairOrigemUrl, normalizarUrlApi } from './api-config.service';
-
-const { preferencesSetMock, preferencesGetMock } = vi.hoisted(() => ({
-	preferencesSetMock: vi.fn<(...args: unknown[]) => Promise<void>>().mockResolvedValue(undefined),
-	preferencesGetMock: vi.fn().mockResolvedValue({ value: null }),
-}));
-
-vi.mock('@capacitor/preferences', () => ({
-	Preferences: {
-		set: (...args: unknown[]) => preferencesSetMock(...args),
-		get: (...args: unknown[]) => preferencesGetMock(...args),
-	},
-}));
+import {
+	ARMAZENAMENTO_URL_API,
+	ApiConfigService,
+	SEM_AUTH,
+	extrairOrigemUrl,
+	normalizarUrlApi,
+} from './api-config.service';
 
 describe('ApiConfigService', () => {
 	let service: ApiConfigService;
 	let httpMock: HttpTestingController;
+	const preferencesSetMock = vi.fn<(...args: unknown[]) => Promise<void>>();
+	const preferencesGetMock = vi.fn<(...args: unknown[]) => Promise<{ value: string | null }>>();
 
 	beforeEach(() => {
 		preferencesSetMock.mockReset().mockResolvedValue(undefined);
 		preferencesGetMock.mockReset().mockResolvedValue({ value: null });
 		TestBed.configureTestingModule({
-			providers: [provideHttpClient(), provideHttpClientTesting()],
+			providers: [
+				provideHttpClient(),
+				provideHttpClientTesting(),
+				{
+					provide: ARMAZENAMENTO_URL_API,
+					useValue: {
+						get: (...args: unknown[]) => preferencesGetMock(...args),
+						set: (...args: unknown[]) => preferencesSetMock(...args),
+					},
+				},
+			],
 		});
 		service = TestBed.inject(ApiConfigService);
 		httpMock = TestBed.inject(HttpTestingController);

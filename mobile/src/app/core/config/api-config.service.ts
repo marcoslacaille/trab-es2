@@ -1,5 +1,5 @@
 import { HttpClient, HttpContext, HttpContextToken } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
 import { Preferences } from '@capacitor/preferences';
 import { firstValueFrom, timeout } from 'rxjs';
 
@@ -7,6 +7,19 @@ import { environment } from '../../../environments/environment';
 import type { HealthResposta } from '../types/dominio.types';
 
 export const SEM_AUTH = new HttpContextToken<boolean>(() => false);
+
+export interface ArmazenamentoUrlApi {
+	get(options: { key: string }): Promise<{ value: string | null }>;
+	set(options: { key: string; value: string }): Promise<void>;
+}
+
+export const ARMAZENAMENTO_URL_API = new InjectionToken<ArmazenamentoUrlApi>('ARMAZENAMENTO_URL_API', {
+	providedIn: 'root',
+	factory: () => ({
+		get: (options) => Preferences.get(options),
+		set: (options) => Preferences.set(options),
+	}),
+});
 
 const CHAVE_API_URL = 'eleicao_api_base_url';
 
@@ -44,6 +57,7 @@ export function extrairOrigemUrl(url: string): string | null {
 @Injectable({ providedIn: 'root' })
 export class ApiConfigService {
 	private readonly http = inject(HttpClient);
+	private readonly armazenamento = inject(ARMAZENAMENTO_URL_API);
 	private readonly urlSignal = signal<string>(environment.defaultApiUrl);
 	private readonly listenersTroca = new Set<(novaUrl: string) => void>();
 	private geracaoServidor = 0;
@@ -57,7 +71,7 @@ export class ApiConfigService {
 
 	async carregarDoDispositivo(): Promise<void> {
 		try {
-			const { value } = await Preferences.get({ key: CHAVE_API_URL });
+			const { value } = await this.armazenamento.get({ key: CHAVE_API_URL });
 			if (value) {
 				const normalizada = normalizarUrlApi(value);
 				if (normalizada) {
@@ -88,7 +102,7 @@ export class ApiConfigService {
 			return normalizada;
 		}
 		// Persiste antes de publicar a nova URL para não expor o token anterior durante o await ou em caso de falha.
-		await Preferences.set({ key: CHAVE_API_URL, value: normalizada });
+		await this.armazenamento.set({ key: CHAVE_API_URL, value: normalizada });
 		this.geracaoServidor += 1;
 		for (const listener of this.listenersTroca) {
 			listener(normalizada);
