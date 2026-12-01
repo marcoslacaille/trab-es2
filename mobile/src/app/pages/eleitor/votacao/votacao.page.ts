@@ -143,6 +143,14 @@ export class VotacaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 
 	readonly erroAtivo = computed(() => this.erroEleicoes() ?? this.erroCedula());
 
+	readonly comprovanteDaEleicaoAtual = computed<ComprovanteVotoResposta | null>(() => {
+		const recibo = this.comprovante();
+		if (!recibo || recibo.eleicao_id !== this.eleicaoSelecionadaId()) {
+			return null;
+		}
+		return recibo;
+	});
+
 	readonly contadorFormatado = computed(() => {
 		const total = Math.max(0, this.segundosRestantesPrevia());
 		const min = Math.floor(total / 60);
@@ -177,6 +185,7 @@ export class VotacaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 		this.ativoNaTela = false;
 		this.cancelarRequisicoesAtivas();
 		this.limparEstadoUrnaEmMemoria();
+		this.comprovante.set(null);
 	}
 
 	ngOnDestroy(): void {
@@ -230,6 +239,7 @@ export class VotacaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 					if (mudouEleicao) {
 						this.cedula.set(null);
 						this.participacao.set(null);
+						this.comprovante.set(null);
 						this.limparEstadoUrnaEmMemoria();
 					}
 					this.carregarCedula(eventoRefresher);

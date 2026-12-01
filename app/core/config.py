@@ -14,14 +14,22 @@ def _validar_origem_cors(origem: str) -> str:
     if origem == "*" or "*" in origem:
         raise ValueError("CORS_ORIGENS não aceita curinga '*'; informe origens explícitas.")
     partes = urlsplit(origem)
+    try:
+        porta = partes.port
+    except ValueError as erro:
+        raise ValueError(f"Porta inválida na origem CORS: {origem!r}.") from erro
+    porta_vazia = partes.netloc.endswith(":")
     if (
         partes.scheme not in _ESQUEMAS_CORS_PERMITIDOS
         or not partes.netloc
+        or not partes.hostname
+        or "@" in partes.netloc
+        or any(ch.isspace() for ch in partes.netloc)
+        or porta_vazia
+        or (porta is not None and not (1 <= porta <= 65535))
         or partes.path
         or partes.query
         or partes.fragment
-        or partes.username
-        or partes.password
     ):
         raise ValueError(
             f"Origem CORS inválida: {origem!r}. "

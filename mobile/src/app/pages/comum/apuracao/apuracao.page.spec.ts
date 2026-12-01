@@ -169,4 +169,30 @@ describe('ApuracaoPage', () => {
 
 		expect(page.cargoFiltro()).toBeNull();
 	});
+
+	it('não sobrescreve escolha manual de cargo feita enquanto a lista de eleições ainda carrega', () => {
+		queryParamsAtuais = { eleicaoId: '1', tipo: 'PARCIAL' };
+		page.ionViewDidEnter();
+		httpMock.expectOne('http://127.0.0.1:8000/api/v1/eleicoes').flush(eleicoesMock);
+		httpMock
+			.expectOne('http://127.0.0.1:8000/api/v1/apuracao/eleicoes/1/parcial')
+			.flush(criarApuracao(1, 'PARCIAL', 1));
+
+		// Reentra na aba e, antes da nova listagem voltar, escolhe o cargo PRESIDENTE manualmente.
+		page.ionViewDidEnter();
+		const reqListar = httpMock.expectOne('http://127.0.0.1:8000/api/v1/eleicoes');
+
+		page.selecionarCargo('PRESIDENTE');
+		const reqCargo = httpMock.expectOne(
+			'http://127.0.0.1:8000/api/v1/apuracao/eleicoes/1/parcial?cargo=PRESIDENTE',
+		);
+
+		// A resposta atrasada de listar() não deve desfazer o filtro escolhido nem cancelar reqCargo.
+		reqListar.flush(eleicoesMock);
+		expect(page.cargoFiltro()).toBe('PRESIDENTE');
+		expect(reqCargo.cancelled).toBe(false);
+
+		reqCargo.flush(criarApuracao(1, 'PARCIAL', 3));
+		expect(page.apuracao()?.comparecimento.votantes).toBe(3);
+	});
 });

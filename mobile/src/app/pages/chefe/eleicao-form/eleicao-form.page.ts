@@ -2,7 +2,7 @@ import type { OnDestroy } from '@angular/core';
 import { Component, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import type { ViewWillEnter } from '@ionic/angular';
+import type { ViewWillEnter, ViewWillLeave } from '@ionic/angular';
 import {
 	IonButton,
 	IonContent,
@@ -13,6 +13,7 @@ import {
 	IonSpinner,
 	ToastController,
 } from '@ionic/angular';
+import type { Subscription } from 'rxjs';
 import { finalize } from 'rxjs';
 
 import { SessionService } from '../../../core/auth/session.service';
@@ -47,7 +48,7 @@ import {
 		ReactiveFormsModule,
 	],
 })
-export class EleicaoFormPage implements ViewWillEnter, OnDestroy, TelaComAlteracoesPendentes {
+export class EleicaoFormPage implements ViewWillEnter, ViewWillLeave, OnDestroy, TelaComAlteracoesPendentes {
 	private readonly fb = inject(FormBuilder);
 	private readonly route = inject(ActivatedRoute);
 	private readonly router = inject(Router);
@@ -57,6 +58,9 @@ export class EleicaoFormPage implements ViewWillEnter, OnDestroy, TelaComAlterac
 	private readonly toastCtrl = inject(ToastController);
 	private readonly elRef = inject(ElementRef<HTMLElement>);
 
+	private subCarga: Subscription | null = null;
+	private subSalvar: Subscription | null = null;
+	private geracaoOperacao = 0;
 	private readonly removerListenerSessao: () => void;
 
 	readonly eleicaoId = signal<number | null>(null);
@@ -88,6 +92,7 @@ export class EleicaoFormPage implements ViewWillEnter, OnDestroy, TelaComAlterac
 
 	constructor() {
 		this.removerListenerSessao = this.session.aoLimparSessao(() => {
+			this.cancelarOperacoes();
 			this.original.set(null);
 			this.erroCarga.set(null);
 			this.erroEnvio.set(null);
@@ -95,7 +100,12 @@ export class EleicaoFormPage implements ViewWillEnter, OnDestroy, TelaComAlterac
 		});
 	}
 
+	ionViewWillLeave(): void {
+		this.cancelarOperacoes();
+	}
+
 	ngOnDestroy(): void {
+		this.cancelarOperacoes();
 		this.removerListenerSessao();
 	}
 
@@ -111,6 +121,7 @@ export class EleicaoFormPage implements ViewWillEnter, OnDestroy, TelaComAlterac
 	}
 
 	ionViewWillEnter(): void {
+		this.cancelarOperacoes();
 		const idParam = this.route.snapshot.paramMap.get('id');
 		const id = idParam ? Number(idParam) : null;
 		this.erroEnvio.set(null);
@@ -133,14 +144,30 @@ export class EleicaoFormPage implements ViewWillEnter, OnDestroy, TelaComAlterac
 	}
 
 	carregarEleicao(id: number): void {
+		if (!this.session.estaAutenticado()) {
+			return;
+		}
+		this.subCarga?.unsubscribe();
+		this.geracaoOperacao += 1;
+		const geracao = this.geracaoOperacao;
+
 		this.carregando.set(true);
 		this.erroCarga.set(null);
 
-		this.eleicaoService
+		this.subCarga = this.eleicaoService
 			.obterPorId(id)
-			.pipe(finalize(() => this.carregando.set(false)))
+			.pipe(
+				finalize(() => {
+					if (geracao === this.geracaoOperacao) {
+						this.carregando.set(false);
+					}
+				}),
+			)
 			.subscribe({
 				next: (eleicao) => {
+					if (geracao !== this.geracaoOperacao || !this.session.estaAutenticado()) {
+						return;
+					}
 					this.original.set(eleicao);
 					this.form.reset({
 						descricao: eleicao.descricao,
@@ -151,6 +178,9 @@ export class EleicaoFormPage implements ViewWillEnter, OnDestroy, TelaComAlterac
 					});
 				},
 				error: (err: unknown) => {
+					if (geracao !== this.geracaoOperacao || !this.session.estaAutenticado()) {
+						return;
+					}
 					this.erroCarga.set(this.errorMapper.mapear(err));
 				},
 			});
@@ -161,6 +191,9 @@ export class EleicaoFormPage implements ViewWillEnter, OnDestroy, TelaComAlterac
 	}
 
 	salvar(): void {
+		if (!this.session.estaAutenticado()) {
+			return;
+		}
 		if (this.form.invalid) {
 			this.form.markAllAsTouched();
 			focarPrimeiroCampoInvalido(this.elRef.nativeElement);
@@ -168,6 +201,9 @@ export class EleicaoFormPage implements ViewWillEnter, OnDestroy, TelaComAlterac
 		}
 
 		const valores = this.form.getRawValue();
+		this.subSalvar?.unsubscribe();
+		this.geracaoOperacao += 1;
+		const geracao = this.geracaoOperacao;
 		this.salvando.set(true);
 		this.erroEnvio.set(null);
 
@@ -180,15 +216,27 @@ export class EleicaoFormPage implements ViewWillEnter, OnDestroy, TelaComAlterac
 				horario_abertura: valores.horario_abertura,
 				horario_encerramento: valores.horario_encerramento,
 			};
-			this.eleicaoService
+			this.subSalvar = this.eleicaoService
 				.criar(payload)
-				.pipe(finalize(() => this.salvando.set(false)))
+				.pipe(
+					finalize(() => {
+						if (geracao === this.geracaoOperacao) {
+							this.salvando.set(false);
+						}
+					}),
+				)
 				.subscribe({
 					next: () => {
+						if (geracao !== this.geracaoOperacao || !this.session.estaAutenticado()) {
+							return;
+						}
 						this.form.markAsPristine();
-						void this.finalizarComSucesso('Eleição agendada com sucesso.');
+						void this.finalizarComSucesso('Eleição agendada com sucesso.', geracao);
 					},
 					error: (err: unknown) => {
+						if (geracao !== this.geracaoOperacao || !this.session.estaAutenticado()) {
+							return;
+						}
 						this.erroEnvio.set(this.errorMapper.mapear(err));
 					},
 				});
@@ -217,19 +265,31 @@ export class EleicaoFormPage implements ViewWillEnter, OnDestroy, TelaComAlterac
 		if (Object.keys(alteracao).length === 0) {
 			this.salvando.set(false);
 			this.form.markAsPristine();
-			void this.finalizarComSucesso('Nenhuma alteração detectada.');
+			void this.finalizarComSucesso('Nenhuma alteração detectada.', geracao);
 			return;
 		}
 
-		this.eleicaoService
+		this.subSalvar = this.eleicaoService
 			.alterar(id, alteracao)
-			.pipe(finalize(() => this.salvando.set(false)))
+			.pipe(
+				finalize(() => {
+					if (geracao === this.geracaoOperacao) {
+						this.salvando.set(false);
+					}
+				}),
+			)
 			.subscribe({
 				next: () => {
+					if (geracao !== this.geracaoOperacao || !this.session.estaAutenticado()) {
+						return;
+					}
 					this.form.markAsPristine();
-					void this.finalizarComSucesso('Eleição atualizada com sucesso.');
+					void this.finalizarComSucesso('Eleição atualizada com sucesso.', geracao);
 				},
 				error: (err: unknown) => {
+					if (geracao !== this.geracaoOperacao || !this.session.estaAutenticado()) {
+						return;
+					}
 					this.erroEnvio.set(this.errorMapper.mapear(err));
 				},
 			});
@@ -239,14 +299,33 @@ export class EleicaoFormPage implements ViewWillEnter, OnDestroy, TelaComAlterac
 		void this.router.navigateByUrl('/chefe/tabs/eleicoes');
 	}
 
-	private async finalizarComSucesso(mensagem: string): Promise<void> {
+	private cancelarOperacoes(): void {
+		this.geracaoOperacao += 1;
+		this.subCarga?.unsubscribe();
+		this.subCarga = null;
+		this.subSalvar?.unsubscribe();
+		this.subSalvar = null;
+		this.carregando.set(false);
+		this.salvando.set(false);
+	}
+
+	private async finalizarComSucesso(mensagem: string, geracao: number): Promise<void> {
+		if (geracao !== this.geracaoOperacao || !this.session.estaAutenticado()) {
+			return;
+		}
 		const toast = await this.toastCtrl.create({
 			message: mensagem,
 			color: 'success',
 			duration: 2400,
 			position: 'bottom',
 		});
+		if (geracao !== this.geracaoOperacao || !this.session.estaAutenticado()) {
+			return;
+		}
 		await toast.present();
+		if (geracao !== this.geracaoOperacao || !this.session.estaAutenticado()) {
+			return;
+		}
 		void this.router.navigateByUrl('/chefe/tabs/eleicoes', { replaceUrl: true });
 	}
 }

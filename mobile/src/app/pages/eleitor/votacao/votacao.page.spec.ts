@@ -233,4 +233,29 @@ describe('VotacaoPage', () => {
 
 		expect(page.comprovante()?.mensagem).toBe('Voto confirmado.');
 	});
+
+	it('limpa o comprovante ao sair da aba e não exibe recibo de outra eleição', () => {
+		carregarCenaInicial();
+		page.comprovante.set({
+			eleicao_id: 1,
+			cargo: 'PRESIDENTE',
+			mensagem: 'Voto confirmado.',
+			links: [],
+		});
+		expect(page.comprovanteDaEleicaoAtual()?.eleicao_id).toBe(1);
+
+		page.ionViewWillLeave();
+		expect(page.comprovante()).toBeNull();
+		expect(page.comprovanteDaEleicaoAtual()).toBeNull();
+
+		// Mesmo que exista um comprovante de outra eleição, o computed bloqueia a exibição.
+		page.eleicaoSelecionadaId.set(2);
+		page.comprovante.set({
+			eleicao_id: 1,
+			cargo: 'PRESIDENTE',
+			mensagem: 'Voto confirmado.',
+			links: [],
+		});
+		expect(page.comprovanteDaEleicaoAtual()).toBeNull();
+	});
 });

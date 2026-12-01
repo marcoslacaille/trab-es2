@@ -316,12 +316,12 @@ A eleição segue um ciclo só de ida: `AGENDADA` → `ABERTA` → `ENCERRADA`. 
 
 | Pasta | O que testa | Casos |
 | --- | --- | ---: |
-| `tests/unitarios/` | Regras dos services com repositories falsos, validadores, segurança, CORS, cédula e relógio; sem banco e sem HTTP | 111 |
+| `tests/unitarios/` | Regras dos services com repositories falsos, validadores, segurança, CORS, cédula e relógio; sem banco e sem HTTP | 116 |
 | `tests/integracao/` | A API contra o PostgreSQL de teste: rotas, CORS, permissões, restrições e trigger, concorrência, sigilo e um roteiro completo | 94 |
 | `tests/arquitetura/` | Regras de dependência entre as camadas (também pelos imports indiretos), rotas protegidas e `docs/openapi.json` atualizado | 25 |
 
 ```bash
-pytest                                        # os 230 casos (precisa do docker compose up -d)
+pytest                                        # os 235 casos (precisa do docker compose up -d)
 pytest tests/unitarios -q                     # rápidos
 pytest --cov=app --cov-report=term-missing    # cobertura
 ```

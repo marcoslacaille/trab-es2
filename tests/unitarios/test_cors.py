@@ -72,6 +72,11 @@ def test_configuracao_padrao_inclui_origens_do_app(monkeypatch):
         "ftp://localhost:8100",
         "localhost:8100",
         "http://user:pass@localhost:8100",
+        "http://@localhost",
+        "https://:8100",
+        "http://localhost:abc",
+        "http://localhost:99999",
+        "http://localhost:",
     ],
 )
 def test_configuracao_recusa_curinga_e_origens_malformadas(origens_invalidas):

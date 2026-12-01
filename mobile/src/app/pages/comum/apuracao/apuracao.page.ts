@@ -93,6 +93,7 @@ export class ApuracaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 	private timerPolling: ReturnType<typeof setInterval> | null = null;
 	private ativoNaTela = false;
 	private consultaEmAndamento = false;
+	private selecaoManualDuranteCarga = false;
 	private geracaoEleicoes = 0;
 	private geracaoApuracao = 0;
 	private subEleicoes: Subscription | null = null;
@@ -155,6 +156,7 @@ export class ApuracaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 
 	ionViewDidEnter(): void {
 		this.ativoNaTela = true;
+		this.selecaoManualDuranteCarga = false;
 		this.carregarListaEleicoes(undefined, true);
 	}
 
@@ -218,6 +220,16 @@ export class ApuracaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 					}
 
 					const eleicaoAnteriorId = this.eleicaoSelecionadaId();
+					if (
+						lerParamsUrl &&
+						this.selecaoManualDuranteCarga &&
+						eleicaoAnteriorId &&
+						lista.some((e) => e.id === eleicaoAnteriorId)
+					) {
+						(eventoRefresher?.target as HTMLIonRefresherElement | undefined)?.complete();
+						return;
+					}
+
 					const escolhida = this.escolherEleicaoInicial(lista, paramEleicao);
 					this.eleicaoSelecionadaId.set(escolhida.id);
 					if (eleicaoAnteriorId !== escolhida.id) {
@@ -258,6 +270,7 @@ export class ApuracaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 		if (Number.isNaN(id) || id <= 0) {
 			return;
 		}
+		this.selecaoManualDuranteCarga = true;
 		this.eleicaoSelecionadaId.set(id);
 		this.cargosDaEleicao.set(null);
 		this.cargoFiltro.set(null);
@@ -271,6 +284,7 @@ export class ApuracaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 	}
 
 	aoTrocarTipo(valor: string | number | undefined): void {
+		this.selecaoManualDuranteCarga = true;
 		const novo = valor === 'FINAL' ? 'FINAL' : 'PARCIAL';
 		this.tipoConsulta.set(novo);
 		if (!this.podeFiltrarCargo()) {
@@ -284,6 +298,7 @@ export class ApuracaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 		if (!this.podeFiltrarCargo()) {
 			return;
 		}
+		this.selecaoManualDuranteCarga = true;
 		this.cargoFiltro.set(cargo);
 		this.sincronizarUrl();
 		this.consultarApuracao();
@@ -295,6 +310,7 @@ export class ApuracaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 	}
 
 	irParaResultadoFinal(): void {
+		this.selecaoManualDuranteCarga = true;
 		this.tipoConsulta.set('FINAL');
 		this.sincronizarUrl();
 		this.consultarApuracao();

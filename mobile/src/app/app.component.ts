@@ -10,9 +10,10 @@ import { IonApp, IonRouterOutlet } from '@ionic/angular';
 export class AppComponent {
 	irParaConteudoPrincipal(evento: Event): void {
 		evento.preventDefault();
-		const alvo = document.querySelector<HTMLElement>(
-			'ion-router-outlet .ion-page:not(.ion-page-hidden) ion-content, #conteudo-principal',
-		);
+		const alvo =
+			document.querySelector<HTMLElement>(
+				'ion-router-outlet .ion-page:not(.ion-page-hidden) ion-content',
+			) ?? document.getElementById('conteudo-principal');
 		if (!alvo) {
 			return;
 		}

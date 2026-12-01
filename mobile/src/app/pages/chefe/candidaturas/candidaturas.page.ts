@@ -122,6 +122,7 @@ export class CandidaturasPage implements ViewWillEnter, OnDestroy, TelaComAltera
 	private subCandidatos: Subscription | null = null;
 	private geracaoDados = 0;
 	private geracaoCandidatos = 0;
+	private buscaCandidatoAplicada = '';
 	private readonly removerListenerSessao: () => void;
 
 	readonly podeGerenciar = computed(() => this.eleicao()?.status === 'AGENDADA');
@@ -211,6 +212,7 @@ export class CandidaturasPage implements ViewWillEnter, OnDestroy, TelaComAltera
 		this.editando.set(null);
 		this.erroAcao.set(null);
 		this.buscaCandidato.set('');
+		this.buscaCandidatoAplicada = '';
 		this.paginaCandidatos.set(1);
 		this.candidatoSelecionadoResumo.set(null);
 		this.form.markAsPristine();
@@ -234,7 +236,7 @@ export class CandidaturasPage implements ViewWillEnter, OnDestroy, TelaComAltera
 			eleicao: this.eleicaoService.obterPorId(id),
 			candidaturas: this.candidaturaService.listarPorEleicao(id, this.filtroCargo() ?? undefined),
 			candidatos: this.candidatoService.listar({
-				nome: this.buscaCandidato().trim() || undefined,
+				nome: this.buscaCandidatoAplicada || undefined,
 				pagina: this.paginaCandidatos(),
 				tamanho: this.tamanhoPaginaCandidatos,
 			}),
@@ -309,6 +311,7 @@ export class CandidaturasPage implements ViewWillEnter, OnDestroy, TelaComAltera
 	}
 
 	buscarCandidatosSeletor(): void {
+		this.buscaCandidatoAplicada = this.buscaCandidato().trim();
 		this.paginaCandidatos.set(1);
 		this.carregarPaginaCandidatos();
 	}
@@ -486,7 +489,7 @@ export class CandidaturasPage implements ViewWillEnter, OnDestroy, TelaComAltera
 
 		this.subCandidatos = this.candidatoService
 			.listar({
-				nome: this.buscaCandidato().trim() || undefined,
+				nome: this.buscaCandidatoAplicada || undefined,
 				pagina: this.paginaCandidatos(),
 				tamanho: this.tamanhoPaginaCandidatos,
 			})
@@ -500,6 +503,15 @@ export class CandidaturasPage implements ViewWillEnter, OnDestroy, TelaComAltera
 			.subscribe({
 				next: (pagina) => {
 					if (geracao !== this.geracaoCandidatos || !this.session.estaAutenticado()) {
+						return;
+					}
+					if (pagina.itens.length === 0 && pagina.total > 0 && this.paginaCandidatos() > 1) {
+						const ultimaValida = Math.max(
+							1,
+							Math.ceil(pagina.total / this.tamanhoPaginaCandidatos),
+						);
+						this.paginaCandidatos.set(ultimaValida);
+						this.carregarPaginaCandidatos();
 						return;
 					}
 					this.candidatos.set(pagina.itens);
