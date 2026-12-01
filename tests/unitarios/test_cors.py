@@ -3,6 +3,7 @@
 import pytest
 from fastapi import APIRouter, FastAPI
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 
 from app.core.config import Configuracao
 from app.core.web import registrar_cors, registrar_tratadores
@@ -29,6 +30,7 @@ def _criar_app_teste_cors(origens: list[str]) -> FastAPI:
 def test_configuracao_normaliza_origens_cors():
     """Origens separadas por vírgula são limpas e entradas vazias são ignoradas."""
     cfg = Configuracao(
+        _env_file=None,
         database_url="postgresql+psycopg://u:s@localhost:5432/db",
         jwt_segredo="a" * 32,
         cors_origens=" http://localhost , , https://localhost , http://localhost:8100 ",
@@ -39,6 +41,54 @@ def test_configuracao_normaliza_origens_cors():
         "https://localhost",
         "http://localhost:8100",
     ]
+
+
+def test_configuracao_padrao_inclui_origens_do_app(monkeypatch):
+    """Sem CORS_ORIGENS no ambiente, a lista padrão cobre Capacitor e servidores locais do app."""
+    monkeypatch.delenv("CORS_ORIGENS", raising=False)
+    cfg = Configuracao(
+        _env_file=None,
+        database_url="postgresql+psycopg://u:s@localhost:5432/db",
+        jwt_segredo="a" * 32,
+    )
+
+    assert set(cfg.origens_cors) == {
+        "http://localhost",
+        "https://localhost",
+        "capacitor://localhost",
+        "http://localhost:8100",
+        "http://127.0.0.1:8100",
+        "http://localhost:4200",
+        "http://127.0.0.1:4200",
+    }
+
+
+@pytest.mark.parametrize(
+    "origens_invalidas",
+    [
+        "*",
+        "http://localhost,*",
+        "http://localhost:8100/api",
+        "ftp://localhost:8100",
+        "localhost:8100",
+        "http://user:pass@localhost:8100",
+    ],
+)
+def test_configuracao_recusa_curinga_e_origens_malformadas(origens_invalidas):
+    """Curinga e entradas que não representam origens válidas são recusados na inicialização."""
+    with pytest.raises(ValidationError):
+        Configuracao(
+            _env_file=None,
+            database_url="postgresql+psycopg://u:s@localhost:5432/db",
+            jwt_segredo="a" * 32,
+            cors_origens=origens_invalidas,
+        )
+
+
+def test_registrar_cors_recusa_curinga():
+    """registrar_cors bloqueia curinga mesmo se chamado fora da Configuracao."""
+    with pytest.raises(ValueError, match="curinga"):
+        registrar_cors(FastAPI(), ["*"])
 
 
 @pytest.mark.parametrize(

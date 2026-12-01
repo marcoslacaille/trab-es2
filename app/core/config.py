@@ -1,9 +1,33 @@
 """Configuração da aplicação: variáveis de ambiente e `.env`, lidas uma única vez."""
 
 from functools import lru_cache
+from urllib.parse import urlsplit
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_ESQUEMAS_CORS_PERMITIDOS = {"http", "https", "capacitor"}
+
+
+def _validar_origem_cors(origem: str) -> str:
+    """Confere que a entrada de CORS_ORIGENS é uma origem explícita válida (sem curinga/path)."""
+    if origem == "*" or "*" in origem:
+        raise ValueError("CORS_ORIGENS não aceita curinga '*'; informe origens explícitas.")
+    partes = urlsplit(origem)
+    if (
+        partes.scheme not in _ESQUEMAS_CORS_PERMITIDOS
+        or not partes.netloc
+        or partes.path
+        or partes.query
+        or partes.fragment
+        or partes.username
+        or partes.password
+    ):
+        raise ValueError(
+            f"Origem CORS inválida: {origem!r}. "
+            "Use esquema://host[:porta] (http, https ou capacitor)."
+        )
+    return origem
 
 
 class Configuracao(BaseSettings):
@@ -28,6 +52,13 @@ class Configuracao(BaseSettings):
     chefe_cpf: str | None = None
     chefe_nome: str = "Chefe da Seção"
     chefe_senha: str | None = None
+
+    @field_validator("cors_origens")
+    @classmethod
+    def _validar_lista_origens_cors(cls, valor: str) -> str:
+        """Valida todas as origens declaradas em CORS_ORIGENS na inicialização da aplicação."""
+        origens = [_validar_origem_cors(item.strip()) for item in valor.split(",") if item.strip()]
+        return ",".join(origens)
 
     @property
     def origens_cors(self) -> list[str]:

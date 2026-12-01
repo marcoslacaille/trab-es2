@@ -100,6 +100,8 @@ def _nome_do_campo(localizacao: tuple) -> str:
 
 def registrar_cors(app: FastAPI, origens: list[str]) -> None:
     """Registra o middleware de CORS com origens explícitas e guarda a lista para erros 500."""
+    if any("*" in origem for origem in origens):
+        raise ValueError("registrar_cors exige origens explícitas e não aceita curinga '*'.")
     app.state.origens_cors = set(origens)
     app.add_middleware(
         CORSMiddleware,
