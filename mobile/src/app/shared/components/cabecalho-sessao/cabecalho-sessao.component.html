@@ -1,0 +1,37 @@
+<ion-header>
+	<ion-toolbar>
+		@if (rotaVoltar()) {
+			<ion-buttons slot="start">
+				<ion-back-button [defaultHref]="rotaVoltar()" text=""></ion-back-button>
+			</ion-buttons>
+		}
+		<ion-title>
+			<div class="titulo-wrap">
+				<h1 class="titulo-texto">{{ titulo() }}</h1>
+				@if (rotuloPerfil()) {
+					<span [class]="classePerfil()">{{ rotuloPerfil() }}</span>
+				}
+			</div>
+			<!--titulo-wrap-->
+		</ion-title>
+		<ion-buttons slot="end">
+			<ion-button routerLink="/sobre" aria-label="Equipe do projeto" title="Integrantes">
+				<ion-icon slot="icon-only" name="people-outline" aria-hidden="true"></ion-icon>
+			</ion-button>
+			<ion-button (click)="abrirServidor()" aria-label="Configurar servidor" title="Servidor da API">
+				<ion-icon slot="icon-only" name="settings-outline" aria-hidden="true"></ion-icon>
+			</ion-button>
+			@if (mostrarSair() && usuario()) {
+				<ion-button
+					(click)="sair()"
+					color="danger"
+					aria-label="Sair"
+					title="Sair"
+					data-testid="btn-sair"
+				>
+					<ion-icon slot="icon-only" name="log-out-outline" aria-hidden="true"></ion-icon>
+				</ion-button>
+			}
+		</ion-buttons>
+	</ion-toolbar>
+</ion-header>

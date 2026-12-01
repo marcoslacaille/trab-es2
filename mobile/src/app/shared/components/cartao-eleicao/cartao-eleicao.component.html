@@ -1,0 +1,127 @@
+<article class="cartao-base cartao-eleicao" [attr.data-testid]="'cartao-eleicao-' + eleicao().id">
+	<div class="cartao-topo">
+		<div class="cartao-titulo-bloco">
+			<span class="cartao-id">#{{ eleicao().id }} · {{ eleicao().turno }}º turno</span>
+			<h3 class="cartao-titulo">{{ eleicao().descricao }}</h3>
+		</div>
+		<!--cartao-titulo-bloco-->
+		<span [class]="classeStatus()">{{ rotuloStatus() }}</span>
+	</div>
+	<!--cartao-topo-->
+
+	<div class="cartao-metas">
+		<span class="meta-item">
+			<ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
+			{{ dataFormatada() }}
+		</span>
+		<span class="meta-item">
+			<ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+			{{ janelaFormatada() }}
+		</span>
+	</div>
+	<!--cartao-metas-->
+
+	<div class="acoes-linha">
+		@if (mostrarVotarEleitor()) {
+			<ion-button
+				size="small"
+				[color]="eleicao().status === 'ABERTA' ? 'secondary' : 'medium'"
+				[fill]="eleicao().status === 'ABERTA' ? 'solid' : 'outline'"
+				[disabled]="ocupado()"
+				[routerLink]="['/eleitor/tabs/votacao']"
+				[queryParams]="{ eleicaoId: eleicao().id }"
+				[attr.data-testid]="'btn-votar-eleicao-' + eleicao().id"
+			>
+				<ion-icon slot="start" name="checkbox-outline" aria-hidden="true"></ion-icon>
+				Votar
+			</ion-button>
+		}
+
+		@if (podeEditar()) {
+			<ion-button
+				size="small"
+				fill="outline"
+				color="primary"
+				[disabled]="ocupado()"
+				[routerLink]="['/chefe/eleicoes', eleicao().id, 'editar']"
+			>
+				<ion-icon slot="start" name="create-outline" aria-hidden="true"></ion-icon>
+				Editar
+			</ion-button>
+		}
+
+		@if (podeCandidaturas()) {
+			<ion-button
+				size="small"
+				fill="outline"
+				color="primary"
+				[disabled]="ocupado()"
+				[routerLink]="['/chefe/eleicoes', eleicao().id, 'candidaturas']"
+				[attr.data-testid]="'btn-candidaturas-eleicao-' + eleicao().id"
+			>
+				<ion-icon slot="start" name="people-outline" aria-hidden="true"></ion-icon>
+				Candidaturas
+			</ion-button>
+		}
+
+		@if (podeAbrir()) {
+			<ion-button
+				size="small"
+				fill="solid"
+				color="success"
+				[disabled]="ocupado()"
+				(click)="acao.emit('abrir')"
+				[attr.data-testid]="'btn-abrir-eleicao-' + eleicao().id"
+			>
+				<ion-icon slot="start" name="lock-open-outline" aria-hidden="true"></ion-icon>
+				Abrir eleição
+			</ion-button>
+		}
+
+		@if (podeEncerrar()) {
+			<ion-button
+				size="small"
+				fill="solid"
+				color="danger"
+				[disabled]="ocupado()"
+				(click)="acao.emit('encerrar')"
+				[attr.data-testid]="'btn-encerrar-eleicao-' + eleicao().id"
+			>
+				<ion-icon slot="start" name="lock-closed-outline" aria-hidden="true"></ion-icon>
+				Encerrar
+			</ion-button>
+		}
+
+		@if (podeParcial()) {
+			<ion-button
+				size="small"
+				fill="outline"
+				color="tertiary"
+				[disabled]="ocupado()"
+				[routerLink]="[rotaApuracao()]"
+				[queryParams]="{ eleicaoId: eleicao().id, tipo: 'PARCIAL' }"
+				[attr.data-testid]="'btn-parcial-eleicao-' + eleicao().id"
+			>
+				<ion-icon slot="start" name="bar-chart-outline" aria-hidden="true"></ion-icon>
+				Parcial
+			</ion-button>
+		}
+
+		@if (podeResultado()) {
+			<ion-button
+				size="small"
+				fill="solid"
+				color="primary"
+				[disabled]="ocupado()"
+				[routerLink]="[rotaApuracao()]"
+				[queryParams]="{ eleicaoId: eleicao().id, tipo: 'FINAL' }"
+				[attr.data-testid]="'btn-resultado-eleicao-' + eleicao().id"
+			>
+				<ion-icon slot="start" name="trophy-outline" aria-hidden="true"></ion-icon>
+				Resultado
+			</ion-button>
+		}
+	</div>
+	<!--acoes-linha-->
+</article>
+<!--cartao-eleicao-->

@@ -1,0 +1,206 @@
+.seletor-pleito{
+    padding-bottom: 12px;
+}
+
+.item-select{
+    --padding-start: 0;
+    --inner-padding-end: 0;
+    --background: transparent;
+}
+
+.cartao-comprovante{
+    border-left: 4px solid var(--ion-color-success);
+    background: #f5fbf8;
+}
+
+.cabecalho-comprovante{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.cabecalho-comprovante ion-icon{
+    font-size: 30px;
+    color: var(--ion-color-success);
+    flex-shrink: 0;
+}
+
+.cabecalho-comprovante h2{
+    margin: 0 0 2px;
+    font-size: 16px;
+    color: #145736;
+}
+
+.cabecalho-comprovante p{
+    margin: 0;
+}
+
+.nota-sigilo{
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #2f5b46;
+}
+
+.atalho-resultado p{
+    margin: 0 0 8px;
+}
+
+.lista-cargos{
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.item-cargo{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid var(--eleicao-borda);
+    background: #fafcff;
+}
+
+.cargo-info{
+    flex: 1;
+}
+
+.linha-titulo-cargo{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.linha-titulo-cargo h3{
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: #12335e;
+}
+
+.cargo-info p{
+    margin: 0;
+}
+
+.barra-voltar{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.cartao-previa{
+    border: 2px solid var(--ion-color-primary);
+}
+
+.topo-previa{
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.etiqueta-etapa{
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--ion-color-primary);
+    margin-bottom: 4px;
+}
+
+.relogio-previa{
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--eleicao-ambar-suave);
+    color: #7c4900;
+    font-family: Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.quadro-escolha{
+    background: #f5f8fd;
+    border: 1px solid var(--eleicao-borda);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 12px;
+}
+
+.tipo-badge{
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    margin-bottom: 10px;
+}
+
+.tipo-badge--nominal{
+    background: var(--eleicao-verde-suave);
+    color: #145736;
+}
+
+.tipo-badge--branco{
+    background: #e7ebf2;
+    color: #374354;
+}
+
+.tipo-badge--nulo{
+    background: var(--eleicao-vermelho-suave);
+    color: #8f1d24;
+}
+
+.dados-candidato-previa{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.dados-candidato-previa h3{
+    margin: 0 0 2px;
+    font-size: 17px;
+    color: #12335e;
+}
+
+.dados-candidato-previa p{
+    margin: 0;
+}
+
+.chips-participacao{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.chip-participacao{
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #f1f4f9;
+    color: var(--eleicao-texto-suave);
+}
+
+.chip-participacao--ok{
+    background: var(--eleicao-verde-suave);
+    color: #145736;
+}
+
+@media (max-width: 480px){
+    .item-cargo{
+        flex-direction: column;
+        align-items: stretch;
+    }
+}

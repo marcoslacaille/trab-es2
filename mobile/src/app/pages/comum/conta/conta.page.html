@@ -1,0 +1,116 @@
+<app-cabecalho-sessao titulo="Minha Conta" [mostrarSair]="false"></app-cabecalho-sessao>
+
+<ion-content>
+	<div class="pagina-container">
+		<app-estado-tela
+			[estado]="estado()"
+			[mensagemErro]="erroMensagem()"
+			[codigoErro]="erroCodigo()"
+			[ehErroRede]="ehErroRede()"
+			(tentarNovamente)="carregarDados()"
+			(abrirServidor)="abrirServidor()"
+		>
+			@if (usuarioLogado(); as me) {
+				<section class="cartao-base">
+					<div class="conta-topo">
+						<ion-icon name="person-circle-outline" aria-hidden="true"></ion-icon>
+						<div>
+							<h2 class="titulo-secao">{{ me.nome }}</h2>
+							<span class="texto-suave"
+								>{{ rotuloPerfil() }} · CPF {{ formatarCpf(me.cpf) }}</span
+							>
+						</div>
+					</div>
+					<!--conta-topo-->
+
+					<div class="detalhes-grid">
+						<div class="detalhe-linha">
+							<span>ID do usuário</span>
+							<strong>#{{ me.id }}</strong>
+						</div>
+						<!--detalhe-linha-->
+						<div class="detalhe-linha">
+							<span>Validade da sessão</span>
+							<strong>{{ expiraFormatado() }}</strong>
+						</div>
+						<!--detalhe-linha-->
+					</div>
+					<!--detalhes-grid-->
+				</section>
+				<!--cartao-base-->
+			}
+			@if (dadosEleitor(); as eleitor) {
+				<section class="cartao-base">
+					<h3 class="titulo-secao">Dados de Eleitor</h3>
+					<div class="detalhes-grid">
+						<div class="detalhe-linha">
+							<span>Título de eleitor</span>
+							<strong>{{ eleitor.titulo_eleitor }}</strong>
+						</div>
+						<!--detalhe-linha-->
+						<div class="detalhe-linha">
+							<span>Nascimento</span>
+							<strong>{{ formatarDataBr(eleitor.data_nascimento) }}</strong>
+						</div>
+						<!--detalhe-linha-->
+						<div class="detalhe-linha">
+							<span>Cadastrado em</span>
+							<strong>{{ formatarDataHoraBr(eleitor.criado_em) }}</strong>
+						</div>
+						<!--detalhe-linha-->
+					</div>
+					<!--detalhes-grid-->
+				</section>
+				<!--cartao-base-->
+			}
+			@if (dadosCandidato(); as cand) {
+				<section class="cartao-base">
+					<h3 class="titulo-secao">Dados de Candidato</h3>
+					<div class="detalhes-grid">
+						<div class="detalhe-linha">
+							<span>Nome de urna</span>
+							<strong>{{ cand.nome_urna }}</strong>
+						</div>
+						<!--detalhe-linha-->
+						<div class="detalhe-linha">
+							<span>Nascimento</span>
+							<strong>{{ formatarDataBr(cand.data_nascimento) }}</strong>
+						</div>
+						<!--detalhe-linha-->
+						<div class="detalhe-linha">
+							<span>Cadastrado em</span>
+							<strong>{{ formatarDataHoraBr(cand.criado_em) }}</strong>
+						</div>
+						<!--detalhe-linha-->
+					</div>
+					<!--detalhes-grid-->
+				</section>
+				<!--cartao-base-->
+			}
+		</app-estado-tela>
+
+		<section class="cartao-base">
+			<h2 class="titulo-secao">Aplicativo e Conexão</h2>
+			<p class="texto-suave">
+				Servidor ativo: <code translate="no">{{ apiUrl() }}</code>
+			</p>
+			<div class="acoes-conta">
+				<ion-button expand="block" fill="outline" color="primary" (click)="abrirServidor()">
+					<ion-icon slot="start" name="server-outline" aria-hidden="true"></ion-icon>
+					Configurar servidor da API
+				</ion-button>
+				<ion-button expand="block" fill="outline" color="primary" routerLink="/sobre">
+					<ion-icon slot="start" name="people-outline" aria-hidden="true"></ion-icon>
+					Integrantes do grupo
+				</ion-button>
+				<ion-button expand="block" color="danger" (click)="sair()" data-testid="btn-sair">
+					<ion-icon slot="start" name="log-out-outline" aria-hidden="true"></ion-icon>
+					Encerrar sessão
+				</ion-button>
+			</div>
+			<!--acoes-conta-->
+		</section>
+		<!--cartao-base-->
+	</div>
+	<!--pagina-container-->
+</ion-content>

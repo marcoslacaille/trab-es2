@@ -1,0 +1,155 @@
+<app-cabecalho-sessao [titulo]="tituloPagina()" rotaVoltar="/chefe/tabs/eleicoes"></app-cabecalho-sessao>
+
+<ion-content>
+	<div class="pagina-container">
+		<app-estado-tela
+			[estado]="estadoTela()"
+			mensagemCarregando="Carregando dados da eleição…"
+			[mensagemErro]="erroCarga()?.mensagem ?? ''"
+			[codigoErro]="erroCarga()?.codigo ?? ''"
+			[ehErroRede]="erroCarga()?.ehErroRede ?? false"
+			(tentarNovamente)="eleicaoId() && carregarEleicao(eleicaoId()!)"
+		>
+			<section class="cartao-base">
+				<h2 class="titulo-secao">
+					{{ modoEdicao() ? 'Alterar pleito agendado' : 'Agendar novo pleito' }}
+				</h2>
+				<p class="subtitulo-secao">
+					Somente eleições com status AGENDADA podem ser editadas. Cada combinação de data e turno é
+					única.
+				</p>
+
+				@if (erroEnvio(); as falha) {
+					<div
+						class="alerta-inline alerta-inline--erro"
+						role="alert"
+						data-testid="erro-form-eleicao"
+					>
+						<strong>{{ falha.codigo }}:</strong> {{ falha.mensagem }}
+					</div>
+					<!--alerta-inline-->
+				}
+
+				<form [formGroup]="form" (ngSubmit)="salvar()" class="form-eleicao">
+					<ion-item fill="outline">
+						<ion-input
+							name="descricao"
+							label="Descrição do pleito"
+							labelPlacement="stacked"
+							autocomplete="off"
+							placeholder="Ex.: Eleições Gerais 2026 — 1º turno…"
+							formControlName="descricao"
+							data-testid="input-eleicao-descricao"
+						></ion-input>
+					</ion-item>
+					@if (erroCampo('descricao'); as msg) {
+						<p class="campo-erro">{{ msg }}</p>
+					}
+
+					<div class="grade-campos">
+						<div>
+							<ion-item fill="outline">
+								<ion-input
+									name="data"
+									label="Data"
+									labelPlacement="stacked"
+									autocomplete="off"
+									type="date"
+									formControlName="data"
+									data-testid="input-eleicao-data"
+								></ion-input>
+							</ion-item>
+							@if (erroCampo('data'); as msg) {
+								<p class="campo-erro">{{ msg }}</p>
+							}
+						</div>
+						<!--campo-data-->
+
+						<div>
+							<ion-item fill="outline">
+								<ion-select
+									label="Turno"
+									labelPlacement="stacked"
+									interface="popover"
+									formControlName="turno"
+									data-testid="select-eleicao-turno"
+								>
+									<ion-select-option [value]="1">1º turno</ion-select-option>
+									<ion-select-option [value]="2">2º turno</ion-select-option>
+								</ion-select>
+							</ion-item>
+							@if (erroCampo('turno'); as msg) {
+								<p class="campo-erro">{{ msg }}</p>
+							}
+						</div>
+						<!--campo-turno-->
+					</div>
+					<!--grade-campos-->
+
+					<div class="grade-campos">
+						<div>
+							<ion-item fill="outline">
+								<ion-input
+									name="horario_abertura"
+									label="Horário de abertura"
+									labelPlacement="stacked"
+									autocomplete="off"
+									type="time"
+									formControlName="horario_abertura"
+									data-testid="input-eleicao-abertura"
+								></ion-input>
+							</ion-item>
+							@if (erroCampo('horario_abertura'); as msg) {
+								<p class="campo-erro">{{ msg }}</p>
+							}
+						</div>
+						<!--campo-abertura-->
+
+						<div>
+							<ion-item fill="outline">
+								<ion-input
+									name="horario_encerramento"
+									label="Horário de encerramento"
+									labelPlacement="stacked"
+									autocomplete="off"
+									type="time"
+									formControlName="horario_encerramento"
+									data-testid="input-eleicao-encerramento"
+								></ion-input>
+							</ion-item>
+							@if (erroCampo('horario_encerramento'); as msg) {
+								<p class="campo-erro">{{ msg }}</p>
+							}
+						</div>
+						<!--campo-encerramento-->
+					</div>
+					<!--grade-campos-->
+
+					<div class="acoes-linha">
+						<ion-button type="submit" [disabled]="salvando()" data-testid="btn-salvar-eleicao">
+							@if (salvando()) {
+								<ion-spinner name="crescent" slot="start"></ion-spinner>
+								Salvando…
+							} @else {
+								{{ modoEdicao() ? 'Salvar alterações' : 'Agendar eleição' }}
+							}
+						</ion-button>
+
+						<ion-button
+							type="button"
+							fill="outline"
+							color="medium"
+							[disabled]="salvando()"
+							(click)="cancelar()"
+						>
+							Cancelar
+						</ion-button>
+					</div>
+					<!--acoes-linha-->
+				</form>
+			</section>
+			<!--cartao-base-->
+		</app-estado-tela>
+	</div>
+	<!--pagina-container-->
+</ion-content>

@@ -1,0 +1,5 @@
+www/
+dist/
+android/
+.angular/
+src/app/core/types/api.generated.ts

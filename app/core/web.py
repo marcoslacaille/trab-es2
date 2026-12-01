@@ -9,6 +9,7 @@ from typing import Annotated
 
 from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.exc import IntegrityError
@@ -97,6 +98,29 @@ def _nome_do_campo(localizacao: tuple) -> str:
     return ".".join(str(parte) for parte in partes)
 
 
+def registrar_cors(app: FastAPI, origens: list[str]) -> None:
+    """Registra o middleware de CORS com origens explícitas e guarda a lista para erros 500."""
+    if any("*" in origem for origem in origens):
+        raise ValueError("registrar_cors exige origens explícitas e não aceita curinga '*'.")
+    app.state.origens_cors = set(origens)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origens,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+
+
+def _cabecalhos_cors_para_erro(requisicao: Request) -> dict[str, str] | None:
+    """Replica o cabeçalho CORS em respostas 500 que saem do ServerErrorMiddleware."""
+    origem = requisicao.headers.get("origin")
+    origens = getattr(requisicao.app.state, "origens_cors", set())
+    if origem and origem in origens:
+        return {"Access-Control-Allow-Origin": origem, "Vary": "Origin"}
+    return None
+
+
 def registrar_tratadores(app: FastAPI) -> None:
     """Registra no app os 5 tratadores de erro."""
 
@@ -149,7 +173,12 @@ def registrar_tratadores(app: FastAPI) -> None:
         registro.error(
             "Erro inesperado em %s %s", requisicao.method, requisicao.url.path, exc_info=erro
         )
-        return _resposta_de_erro(500, "ERRO_INTERNO", "Erro interno. Tente novamente mais tarde.")
+        return _resposta_de_erro(
+            500,
+            "ERRO_INTERNO",
+            "Erro interno. Tente novamente mais tarde.",
+            cabecalhos=_cabecalhos_cors_para_erro(requisicao),
+        )
 
 
 # Paginação --------------------------------------------------------------------------------------

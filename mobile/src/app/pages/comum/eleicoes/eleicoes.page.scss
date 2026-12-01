@@ -1,0 +1,27 @@
+.topo-eleicoes{
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.filtro-wrapper{
+    margin-bottom: 14px;
+    background: var(--eleicao-superficie);
+    border: 1px solid var(--eleicao-borda);
+    border-radius: 12px;
+    padding: 4px;
+}
+
+.lista-eleicoes{
+    display: flex;
+    flex-direction: column;
+}
+
+@media (max-width: 480px){
+    .topo-eleicoes{
+        flex-direction: column;
+        align-items: stretch;
+    }
+}

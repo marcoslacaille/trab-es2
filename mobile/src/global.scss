@@ -1,0 +1,251 @@
+@import "@ionic/angular/css/core.css";
+@import "@ionic/angular/css/normalize.css";
+@import "@ionic/angular/css/structure.css";
+@import "@ionic/angular/css/typography.css";
+@import "@ionic/angular/css/display.css";
+@import "@ionic/angular/css/padding.css";
+@import "@ionic/angular/css/float-elements.css";
+@import "@ionic/angular/css/text-alignment.css";
+@import "@ionic/angular/css/text-transformation.css";
+@import "@ionic/angular/css/flex-utils.css";
+
+html{
+    color-scheme: light;
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: rgba(27, 75, 138, 0.14);
+}
+
+@media (pointer: fine){
+    html{
+        overscroll-behavior: none;
+    }
+}
+
+.skip-link{
+    position: absolute;
+    left: -9999px;
+    top: 8px;
+    z-index: 9999;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: #12335e;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.skip-link:focus-visible{
+    left: 12px;
+    outline: 3px solid #c27803;
+    outline-offset: 2px;
+}
+
+button:focus-visible,
+a:focus-visible{
+    outline: 2px solid var(--ion-color-primary);
+    outline-offset: 2px;
+}
+
+ion-toolbar{
+    --background: var(--ion-toolbar-background);
+    --border-color: var(--eleicao-borda);
+}
+
+ion-content{
+    --background: var(--ion-background-color);
+}
+
+.pagina-container{
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 16px 16px 28px;
+}
+
+.cartao-base{
+    background: var(--eleicao-superficie);
+    border: 1px solid var(--eleicao-borda);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 4px 16px rgba(18, 51, 94, 0.05);
+}
+
+.titulo-secao{
+    margin: 0 0 10px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #12335e;
+    text-wrap: balance;
+}
+
+.subtitulo-secao{
+    margin: 0 0 14px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--eleicao-texto-suave);
+}
+
+.alerta-inline{
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.alerta-inline--erro{
+    background: var(--eleicao-vermelho-suave);
+    border: 1px solid #ebb7ba;
+    color: #8f1d24;
+}
+
+.alerta-inline--aviso{
+    background: var(--eleicao-ambar-suave);
+    border: 1px solid #edd095;
+    color: #7c4900;
+}
+
+.alerta-inline--sucesso{
+    background: var(--eleicao-verde-suave);
+    border: 1px solid #b3ddc6;
+    color: #145736;
+}
+
+.alerta-inline--info{
+    background: var(--eleicao-azul-suave);
+    border: 1px solid #b7cceb;
+    color: #163d73;
+}
+
+.chip-status{
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+}
+
+.chip-status--agendada{
+    background: var(--eleicao-ambar-suave);
+    color: #8a5100;
+}
+
+.chip-status--aberta{
+    background: var(--eleicao-verde-suave);
+    color: #155c39;
+}
+
+.chip-status--encerrada{
+    background: #e7ebf2;
+    color: #3a4659;
+}
+
+.chip-perfil{
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.chip-perfil--chefe{
+    background: var(--eleicao-azul-suave);
+    color: #1b4b8a;
+}
+
+.chip-perfil--eleitor{
+    background: var(--eleicao-verde-suave);
+    color: #1a6f45;
+}
+
+.chip-perfil--candidato{
+    background: var(--eleicao-roxo-suave);
+    color: #56378c;
+}
+
+.chip-filtro-btn{
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid #c7d3e3;
+    background: #ffffff;
+    color: #33435a;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.chip-filtro-btn:hover{
+    background: #eef4fc;
+    border-color: #93b0d9;
+}
+
+.chip-filtro-btn--ativo{
+    background: var(--ion-color-primary);
+    border-color: var(--ion-color-primary);
+    color: #ffffff;
+}
+
+.chip-filtro-btn--ativo:hover{
+    background: var(--ion-color-primary-shade);
+    border-color: var(--ion-color-primary-shade);
+}
+
+.acoes-linha{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.campo-erro{
+    margin: 4px 0 8px 4px;
+    font-size: 12px;
+    color: var(--ion-color-danger);
+}
+
+.texto-suave{
+    color: var(--eleicao-texto-suave);
+    font-size: 13px;
+}
+
+.badge-numero{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: #12335e;
+    color: #ffffff;
+    font-family: Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce){
+    .chip-filtro-btn{
+        transition: none;
+    }
+}
+
+@media (max-width: 380px){
+    .pagina-container{
+        padding: 12px 12px 24px;
+    }
+
+    .cartao-base{
+        padding: 13px;
+    }
+}

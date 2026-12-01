@@ -1,0 +1,14 @@
+node_modules/
+www/
+dist/
+.angular/
+coverage/
+test-results/
+playwright-report/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
+*.aab
+*.log

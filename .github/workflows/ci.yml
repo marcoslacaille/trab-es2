@@ -1,6 +1,15 @@
 name: CI
 
-on: [push, pull_request]
+on:
+  push:
+    paths-ignore:
+      - "mobile/**"
+  pull_request:
+    paths-ignore:
+      - "mobile/**"
+
+permissions:
+  contents: read
 
 jobs:
   testes:

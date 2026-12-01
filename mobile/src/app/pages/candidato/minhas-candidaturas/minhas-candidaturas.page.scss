@@ -1,0 +1,36 @@
+.lista-minhas-candidaturas{
+    display: flex;
+    flex-direction: column;
+}
+
+.cartao-minha{
+    padding: 16px;
+}
+
+.topo-minha{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.info-minha{
+    flex: 1;
+}
+
+.info-minha h3{
+    margin: 0 0 3px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #12335e;
+}
+
+.info-minha p{
+    margin: 0;
+}
+
+.descricao-pleito{
+    margin: 10px 0 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: #36455c;
+}

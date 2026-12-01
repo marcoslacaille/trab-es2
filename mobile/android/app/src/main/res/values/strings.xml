@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Eleição Eletrônica</string>
+    <string name="title_activity_main">Eleição Eletrônica</string>
+    <string name="package_name">br.unirio.es2.eleicaoeletronica</string>
+    <string name="custom_url_scheme">br.unirio.es2.eleicaoeletronica</string>
+</resources>

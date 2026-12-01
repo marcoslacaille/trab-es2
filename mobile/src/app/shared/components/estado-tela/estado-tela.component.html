@@ -1,0 +1,55 @@
+@if (estado() === 'carregando') {
+	<div class="estado-box estado-box--carregando" role="status" aria-live="polite">
+		<ion-spinner name="crescent" color="primary"></ion-spinner>
+		<p class="estado-texto">{{ mensagemCarregando() }}</p>
+	</div>
+	<!--estado-box-->
+} @else if (estado() === 'erro') {
+	<div class="estado-box estado-box--erro" role="alert">
+		<ion-icon
+			class="estado-icone estado-icone--erro"
+			[name]="ehErroRede() ? 'cloud-offline-outline' : 'alert-circle-outline'"
+			aria-hidden="true"
+		></ion-icon>
+		<h3 class="estado-titulo">{{ tituloErro() }}</h3>
+		<p class="estado-texto">{{ mensagemErro() }}</p>
+		@if (codigoErro()) {
+			<span class="estado-codigo">{{ codigoErro() }}</span>
+		}
+		<div class="estado-acoes">
+			<ion-button fill="solid" color="primary" size="small" (click)="tentarNovamente.emit()">
+				<ion-icon slot="start" name="refresh-outline" aria-hidden="true"></ion-icon>
+				Tentar novamente
+			</ion-button>
+			@if (ehErroRede()) {
+				<ion-button fill="outline" color="medium" size="small" (click)="abrirServidor.emit()">
+					<ion-icon slot="start" name="settings-outline" aria-hidden="true"></ion-icon>
+					Configurar servidor
+				</ion-button>
+			}
+		</div>
+		<!--estado-acoes-->
+	</div>
+	<!--estado-box-->
+} @else if (estado() === 'vazio') {
+	<div class="estado-box estado-box--vazio">
+		<ion-icon
+			class="estado-icone estado-icone--vazio"
+			name="search-outline"
+			aria-hidden="true"
+		></ion-icon>
+		<h3 class="estado-titulo">{{ tituloVazio() }}</h3>
+		<p class="estado-texto">{{ mensagemVazio() }}</p>
+		@if (rotuloAcaoVazio()) {
+			<div class="estado-acoes">
+				<ion-button fill="outline" color="primary" size="small" (click)="acaoVazio.emit()">
+					{{ rotuloAcaoVazio() }}
+				</ion-button>
+			</div>
+			<!--estado-acoes-->
+		}
+	</div>
+	<!--estado-box-->
+} @else {
+	<ng-content></ng-content>
+}

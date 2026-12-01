@@ -1,0 +1,236 @@
+.urna-wrapper{
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.urna-tela{
+    background: #ffffff;
+    border: 2px solid #12335e;
+    border-radius: 14px;
+    padding: 16px;
+}
+
+.urna-cargo-topo{
+    margin-bottom: 12px;
+}
+
+.urna-etiqueta{
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: var(--eleicao-texto-suave);
+}
+
+.urna-cargo-nome{
+    margin: 2px 0 0;
+    font-size: 20px;
+    font-weight: 800;
+    color: #12335e;
+}
+
+.visor-digitos{
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.visor-casa{
+    width: 44px;
+    height: 52px;
+    border: 2px solid #a9b8cf;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 26px;
+    font-weight: 800;
+    color: #12335e;
+    background: #f8fafd;
+}
+
+.visor-casa--preenchida{
+    border-color: #1b4b8a;
+    background: var(--eleicao-azul-suave);
+}
+
+.urna-feedback{
+    min-height: 46px;
+}
+
+.urna-candidato-preview{
+    display: flex;
+    flex-direction: column;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--eleicao-verde-suave);
+    color: #145736;
+    font-size: 13px;
+}
+
+.urna-aviso-nulo{
+    display: flex;
+    flex-direction: column;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--eleicao-ambar-suave);
+    color: #7c4900;
+    font-size: 13px;
+}
+
+.urna-aviso-invalido{
+    display: flex;
+    flex-direction: column;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--eleicao-vermelho-suave);
+    color: #8f1b22;
+    font-size: 13px;
+}
+
+.urna-instrucao{
+    margin: 0;
+    font-size: 13px;
+    color: var(--eleicao-texto-suave);
+}
+
+.urna-teclado{
+    background: #1d2430;
+    border-radius: 16px;
+    padding: 16px;
+}
+
+.grade-numerica{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.tecla-num{
+    height: 50px;
+    border: none;
+    border-radius: 10px;
+    background: #2f3a4d;
+    color: #ffffff;
+    font-size: 20px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    box-shadow: 0 3px 0 #10151d;
+    transition: background-color 120ms ease, transform 80ms ease;
+}
+
+.tecla-num:hover:not(:disabled){
+    background: #3b4961;
+}
+
+.tecla-num:focus-visible{
+    outline: 2px solid #f7c948;
+    outline-offset: 2px;
+}
+
+.tecla-num:active{
+    transform: translateY(1px);
+}
+
+.tecla-num:disabled{
+    opacity: 0.5;
+}
+
+.tecla-num--aux{
+    background: #3d4a61;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.acoes-urna{
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.35fr;
+    gap: 8px;
+}
+
+.acoes-urna ion-button{
+    margin: 0;
+    font-weight: 700;
+    --border-radius: 10px;
+}
+
+.btn-urna-branco{
+    --background: #ffffff;
+    --color: #1c2230;
+    --border-color: #d6dce6;
+}
+
+.cola-candidatos{
+    background: var(--eleicao-superficie);
+    border: 1px solid var(--eleicao-borda);
+    border-radius: 12px;
+    padding: 12px;
+}
+
+.cola-titulo{
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--eleicao-texto-suave);
+}
+
+.cola-lista{
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.cola-item{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    text-align: left;
+    padding: 8px 10px;
+    border: 1px solid var(--eleicao-borda);
+    border-radius: 10px;
+    background: #f9fbfe;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.cola-item:hover:not(:disabled){
+    background: #edf4fd;
+    border-color: #9bb8df;
+}
+
+.cola-item:focus-visible{
+    outline: 2px solid var(--ion-color-primary);
+    outline-offset: 2px;
+}
+
+.cola-info{
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    font-size: 13px;
+    color: #1c2230;
+}
+
+.cola-info small{
+    font-size: 11px;
+    color: var(--eleicao-texto-suave);
+}
+
+@media (prefers-reduced-motion: reduce){
+    .tecla-num,
+    .cola-item{
+        transition: none;
+    }
+
+    .tecla-num:active{
+        transform: none;
+    }
+}

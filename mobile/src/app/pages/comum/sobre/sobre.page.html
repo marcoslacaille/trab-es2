@@ -1,0 +1,58 @@
+<app-cabecalho-sessao
+	titulo="Equipe do Projeto"
+	[rotaVoltar]="rotaVoltar()"
+	[mostrarSair]="false"
+></app-cabecalho-sessao>
+
+<ion-content>
+	<div class="pagina-container">
+		<section class="cartao-base">
+			<div class="sobre-topo">
+				<ion-icon name="school-outline" aria-hidden="true"></ion-icon>
+				<div>
+					<h2 class="titulo-secao">Sistema de Simulação de Eleição Eletrônica</h2>
+					<p class="texto-suave">
+						Engenharia de Software II · Bacharelado em Sistemas de Informação · UNIRIO
+					</p>
+				</div>
+			</div>
+			<!--sobre-topo-->
+		</section>
+		<!--cartao-base-->
+
+		<section class="cartao-base">
+			<h2 class="titulo-secao">Integrantes do Grupo</h2>
+			<div class="lista-integrantes" data-testid="lista-integrantes">
+				@for (membro of integrantes; track membro.nome) {
+					<div class="item-integrante">
+						<ion-icon name="person-circle-outline" aria-hidden="true"></ion-icon>
+						<div>
+							<strong>{{ membro.nome }}</strong>
+							<span>{{ membro.curso }} · {{ membro.instituicao }}</span>
+						</div>
+					</div>
+					<!--item-integrante-->
+				}
+			</div>
+			<!--lista-integrantes-->
+		</section>
+		<!--cartao-base-->
+
+		<section class="cartao-base">
+			<div class="sobre-topo">
+				<ion-icon name="code-slash-outline" aria-hidden="true"></ion-icon>
+				<div>
+					<h2 class="titulo-secao">Tecnologias Utilizadas</h2>
+					<p class="texto-suave">
+						Front-end mobile em Ionic 9 + Angular 22 (standalone) + Capacitor 8 integrado em tempo
+						real à API REST FastAPI + PostgreSQL 16 (33 rotas sob
+						<code translate="no">/api/v1</code>).
+					</p>
+				</div>
+			</div>
+			<!--sobre-topo-->
+		</section>
+		<!--cartao-base-->
+	</div>
+	<!--pagina-container-->
+</ion-content>
