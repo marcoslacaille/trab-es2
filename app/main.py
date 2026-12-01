@@ -14,10 +14,11 @@ from app.controllers import (
     partido_controller,
     votacao_controller,
 )
+from app.core.config import obter_configuracao
 from app.core.database import obter_sessao
 from app.core.log_requisicoes import registrar_log_de_requisicoes
 from app.core.openapi import DESCRICAO_API, PARAMETROS_SWAGGER_UI, TAGS, respostas_de_erro
-from app.core.web import registrar_tratadores
+from app.core.web import registrar_cors, registrar_tratadores
 
 app = FastAPI(
     title="API de Simulação de Eleição Eletrônica",
@@ -28,6 +29,7 @@ app = FastAPI(
     # operationId legível no Swagger (ex.: "abrir"); os nomes das funções de rota são únicos.
     generate_unique_id_function=lambda rota: rota.name,
 )
+registrar_cors(app, obter_configuracao().origens_cors)
 registrar_tratadores(app)
 registrar_log_de_requisicoes(app)
 
