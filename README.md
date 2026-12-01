@@ -16,7 +16,7 @@
 Trabalho de Engenharia de Software II, UNIRIO (Prof. Marcelo Soares Loutfi). Integrantes:
 
 1. Marcos Lacaille
-2. Pedro Bartkevihi
+2. Pedro Farias
 
 ## 1. Visão geral
 
@@ -62,7 +62,7 @@ Organizamos o backend em MVC com service, repository e DTO, uma pasta por camada
 
 ```mermaid
 flowchart TB
-    cliente["Cliente HTTP: Postman ou Swagger UI"]
+    cliente["Cliente HTTP: App Mobile Ionic, Postman ou Swagger UI"]
     subgraph app["app/"]
         dep["dependencies.py<br/>services, usuário logado e perfil"]
         ctl["controllers/<br/>rotas HTTP"]
@@ -316,17 +316,17 @@ A eleição segue um ciclo só de ida: `AGENDADA` → `ABERTA` → `ENCERRADA`. 
 
 | Pasta | O que testa | Casos |
 | --- | --- | ---: |
-| `tests/unitarios/` | Regras dos services com repositories falsos, validadores, segurança, cédula e relógio; sem banco e sem HTTP | 97 |
-| `tests/integracao/` | A API contra o PostgreSQL de teste: rotas, permissões, restrições e trigger, concorrência, sigilo e um roteiro completo | 92 |
+| `tests/unitarios/` | Regras dos services com repositories falsos, validadores, segurança, CORS, cédula e relógio; sem banco e sem HTTP | 111 |
+| `tests/integracao/` | A API contra o PostgreSQL de teste: rotas, CORS, permissões, restrições e trigger, concorrência, sigilo e um roteiro completo | 94 |
 | `tests/arquitetura/` | Regras de dependência entre as camadas (também pelos imports indiretos), rotas protegidas e `docs/openapi.json` atualizado | 25 |
 
 ```bash
-pytest                                        # os 214 casos (precisa do docker compose up -d)
+pytest                                        # os 230 casos (precisa do docker compose up -d)
 pytest tests/unitarios -q                     # rápidos
 pytest --cov=app --cov-report=term-missing    # cobertura
 ```
 
-No Windows, use `.venv\Scripts\python.exe -m pytest`. O banco de teste vem do `TEST_DATABASE_URL` do ambiente ou do `.env` (sem os dois, o do `docker compose`), e a suíte só aceita um banco cujo nome termine em `_teste`. A cobertura é de 99,4%. O CI roda `ruff check`, `ruff format --check` e `pytest` com PostgreSQL a cada push e Pull Request, e falha se a cobertura ficar abaixo de 96%.
+No Windows, use `.venv\Scripts\python.exe -m pytest`. O banco de teste vem do `TEST_DATABASE_URL` do ambiente ou do `.env` (sem os dois, o do `docker compose`), e a suíte só aceita um banco cujo nome termine em `_teste`. A cobertura é de 99,4%. O CI do back-end (`.github/workflows/ci.yml`) roda `ruff check`, `ruff format --check` e `pytest` com PostgreSQL em pushes e Pull Requests fora de `mobile/**`, e falha se a cobertura ficar abaixo de 96%. O CI do aplicativo mobile (`.github/workflows/mobile-ci.yml`) valida tipos OpenAPI, lint, testes unitários e build em mudanças sob `mobile/**` ou `docs/openapi.json`.
 
 ## 10. Demonstração
 
@@ -347,4 +347,4 @@ Com o banco limpo, as migrações aplicadas, o `seed_demo` rodado e a API no ar,
 
 - A versão atual é a 2.0.0, organizada em camadas (MVC). As tags `v0.2.0` a `v1.0.0` marcam a organização anterior, por módulos.
 - Conventional Commits em português, com um assunto por commit: `feat`, `fix`, `test`, `refactor`, `docs`, `chore`.
-- O CI (GitHub Actions) roda lint, formatação e testes a cada push e Pull Request.
+- Os workflows de CI (GitHub Actions) validam separadamente o back-end (`ci.yml`, ignorando `mobile/**`) e o aplicativo mobile (`mobile-ci.yml`).

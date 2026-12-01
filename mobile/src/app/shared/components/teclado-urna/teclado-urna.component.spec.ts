@@ -26,11 +26,12 @@ describe('TecladoUrnaComponent', () => {
 
 		comp.digitar('0');
 		expect(comp.numeroCompleto()).toBe(true);
+		expect(comp.numeroValido()).toBe(true);
 		expect(comp.candidatoEncontrado()?.nome_urna).toBe('Carlos Lima');
 		expect(comp.avisoNulo()).toBe(false);
 	});
 
-	it('exibe aviso de voto nulo quando o número digitado não existe na cédula', () => {
+	it('exibe aviso de voto nulo quando um número válido não existe na cédula', () => {
 		const fixture = criarComponente();
 		const comp = fixture.componentInstance;
 
@@ -38,8 +39,26 @@ describe('TecladoUrnaComponent', () => {
 		comp.digitar('9');
 
 		expect(comp.numeroCompleto()).toBe(true);
+		expect(comp.numeroValido()).toBe(true);
 		expect(comp.candidatoEncontrado()).toBeNull();
 		expect(comp.avisoNulo()).toBe(true);
+	});
+
+	it('recusa zero à esquerda como inválido em vez de anunciar voto nulo', () => {
+		const fixture = criarComponente();
+		const comp = fixture.componentInstance;
+		const spyNumero = vi.fn();
+		comp.registrarNumero.subscribe(spyNumero);
+
+		comp.digitar('0');
+		comp.digitar('5');
+
+		expect(comp.numeroComZeroInicial()).toBe(true);
+		expect(comp.numeroValido()).toBe(false);
+		expect(comp.avisoNulo()).toBe(false);
+
+		comp.enviarNumero();
+		expect(spyNumero).not.toHaveBeenCalled();
 	});
 
 	it('emite eventos de registrar número e branco corretamente', () => {

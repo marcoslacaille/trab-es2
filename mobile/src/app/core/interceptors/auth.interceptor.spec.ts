@@ -2,6 +2,7 @@ import { HttpClient, HttpContext, provideHttpClient, withInterceptors } from '@a
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { NavController } from '@ionic/angular';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SessionService } from '../auth/session.service';
@@ -21,6 +22,7 @@ describe('authInterceptor', () => {
 				provideHttpClient(withInterceptors([authInterceptor])),
 				provideHttpClientTesting(),
 				{ provide: Router, useValue: { navigateByUrl: vi.fn().mockResolvedValue(true) } },
+				{ provide: NavController, useValue: { navigateRoot: vi.fn().mockResolvedValue(true) } },
 			],
 		});
 
@@ -30,12 +32,15 @@ describe('authInterceptor', () => {
 		session = TestBed.inject(SessionService);
 
 		await apiConfig.salvarUrl('http://127.0.0.1:8000');
-		session.iniciarSessao({
-			access_token: 'token-secreto',
-			token_type: 'bearer',
-			expira_em: new Date(Date.now() + 60_000).toISOString(),
-			usuario: { id: 1, nome: 'Chefe', perfil: 'CHEFE_SECAO' },
-		});
+		session.iniciarSessao(
+			{
+				access_token: 'token-secreto',
+				token_type: 'bearer',
+				expira_em: new Date(Date.now() + 60_000).toISOString(),
+				usuario: { id: 1, nome: 'Chefe', perfil: 'CHEFE_SECAO' },
+			},
+			'http://127.0.0.1:8000',
+		);
 	});
 
 	afterEach(() => {
@@ -43,7 +48,7 @@ describe('authInterceptor', () => {
 		httpMock.verify();
 	});
 
-	it('anexa Authorization Bearer para requisições da origem configurada', () => {
+	it('anexa Authorization Bearer para requisições da origem configurada que emitiu a sessão', () => {
 		http.get('http://127.0.0.1:8000/api/v1/eleicoes').subscribe();
 
 		const req = httpMock.expectOne('http://127.0.0.1:8000/api/v1/eleicoes');
@@ -66,5 +71,23 @@ describe('authInterceptor', () => {
 		const req = httpMock.expectOne('https://outro-host.exemplo.com/health');
 		expect(req.request.headers.has('Authorization')).toBe(false);
 		req.flush({ status: 'ok' });
+	});
+
+	it('não envia Bearer quando a origem emissora da sessão diverge da origem configurada', () => {
+		session.iniciarSessao(
+			{
+				access_token: 'token-outra-api',
+				token_type: 'bearer',
+				expira_em: new Date(Date.now() + 60_000).toISOString(),
+				usuario: { id: 1, nome: 'Chefe', perfil: 'CHEFE_SECAO' },
+			},
+			'http://10.0.0.50:8000',
+		);
+
+		http.get('http://127.0.0.1:8000/api/v1/eleicoes').subscribe();
+
+		const req = httpMock.expectOne('http://127.0.0.1:8000/api/v1/eleicoes');
+		expect(req.request.headers.has('Authorization')).toBe(false);
+		req.flush([]);
 	});
 });

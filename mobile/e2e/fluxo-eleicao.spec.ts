@@ -76,7 +76,7 @@ test.describe('Fluxo completo da Eleição Eletrônica contra a API real', () =>
 		await fazerLogin(page, '291.417.776-38', 'Chefe@2026');
 		await expect(page).toHaveURL(/\/chefe\/tabs\/eleicoes/);
 		await page.getByTestId('btn-abrir-eleicao-1').click();
-		await page.getByRole('button', { name: 'Abrir eleição' }).click();
+		await page.getByRole('alertdialog').getByRole('button', { name: 'Abrir eleição' }).click();
 		await expect(page.getByTestId('btn-encerrar-eleicao-1')).toBeVisible();
 
 		// 6. Eleitora Ana vota para Presidente (10) e tenta votar novamente (409 VOTO_JA_REGISTRADO)
@@ -98,19 +98,25 @@ test.describe('Fluxo completo da Eleição Eletrônica contra a API real', () =>
 		await page.getByTestId('btn-urna-registrar').click();
 		await expect(page.getByTestId('erro-registro-voto')).toContainText('VOTO_JA_REGISTRADO');
 
-		// 7. Candidato Carlos Lima acompanha apenas o próprio cargo na parcial
+		// 7. Candidato Carlos Lima acompanha apenas o próprio cargo na parcial (RN-72)
 		await sairDaSessao(page);
 		await fazerLogin(page, '398.259.791-94', 'Candidato@123');
 		await expect(page).toHaveURL(/\/candidato\/tabs\/candidaturas/);
 		await page.getByTestId('btn-parcial-candidato-1').click();
 		await expect(page.getByTestId('cartao-comparecimento')).toBeVisible();
-		await expect(page.getByTestId('lista-resultados-cargos')).toContainText('Presidente');
+		const listaResultados = page.getByTestId('lista-resultados-cargos');
+		await expect(listaResultados.locator('[data-testid^="resultado-cargo-"]')).toHaveCount(1);
+		await expect(page.getByTestId('resultado-cargo-PRESIDENTE')).toBeVisible();
+		await expect(listaResultados).not.toContainText('Governador');
+		await expect(listaResultados).not.toContainText('Senador');
+		await expect(listaResultados).not.toContainText('Deputado Federal');
+		await expect(listaResultados).not.toContainText('Deputado Estadual');
 
 		// 8. Chefe encerra a eleição e consulta resultado final
 		await sairDaSessao(page);
 		await fazerLogin(page, '291.417.776-38', 'Chefe@2026');
 		await page.getByTestId('btn-encerrar-eleicao-1').click();
-		await page.getByRole('button', { name: 'Encerrar' }).click();
+		await page.getByRole('alertdialog').getByRole('button', { name: 'Encerrar' }).click();
 		await expect(page.getByTestId('btn-resultado-eleicao-1')).toBeVisible();
 		await page.getByTestId('btn-resultado-eleicao-1').click();
 		await expect(page.getByTestId('cartao-comparecimento')).toContainText('Resultado final');

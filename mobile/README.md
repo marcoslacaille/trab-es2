@@ -91,7 +91,7 @@ mobile/src/app/
 │   ├── config/        # ApiConfigService (URL configurável + /health)
 │   ├── errors/        # ErrorMapperService (códigos da API, 422 por campo, rede)
 │   ├── guards/        # authGuard e perfilGuard por perfil autenticado
-│   ├── interceptors/  # authInterceptor (Bearer por origem) e errorInterceptor (401)
+│   ├── interceptors/  # authInterceptor (Bearer por origem), timeoutInterceptor e errorInterceptor (401)
 │   └── types/         # api.generated.ts (OpenAPI) e dominio.types.ts
 ├── services/          # 8 serviços HTTP cobrindo todas as 33 rotas /api/v1
 ├── shared/

@@ -5,11 +5,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiConfigService, SEM_AUTH, extrairOrigemUrl, normalizarUrlApi } from './api-config.service';
 
+const { preferencesSetMock, preferencesGetMock } = vi.hoisted(() => ({
+	preferencesSetMock: vi.fn<(...args: unknown[]) => Promise<void>>().mockResolvedValue(undefined),
+	preferencesGetMock: vi.fn().mockResolvedValue({ value: null }),
+}));
+
+vi.mock('@capacitor/preferences', () => ({
+	Preferences: {
+		set: (...args: unknown[]) => preferencesSetMock(...args),
+		get: (...args: unknown[]) => preferencesGetMock(...args),
+	},
+}));
+
 describe('ApiConfigService', () => {
 	let service: ApiConfigService;
 	let httpMock: HttpTestingController;
 
 	beforeEach(() => {
+		preferencesSetMock.mockReset().mockResolvedValue(undefined);
+		preferencesGetMock.mockReset().mockResolvedValue({ value: null });
 		TestBed.configureTestingModule({
 			providers: [provideHttpClient(), provideHttpClientTesting()],
 		});
@@ -46,17 +60,43 @@ describe('ApiConfigService', () => {
 		expect(resultado.urlTestada).toBe('http://10.0.0.5:8000');
 	});
 
-	it('notifica listeners apenas quando o endereço efetivamente muda', async () => {
-		const callback = vi.fn();
-		service.aoTrocarServidor(callback);
+	it('notifica listeners apenas quando o endereço efetivamente muda e só publica após persistir', async () => {
+		let resolverSet!: () => void;
+		preferencesSetMock.mockImplementation(
+			() =>
+				new Promise<void>((resolve) => {
+					resolverSet = resolve;
+				}),
+		);
 
-		const atual = service.apiUrl();
-		await service.salvarUrl(atual);
-		expect(callback).not.toHaveBeenCalled();
+		const ordemEventos: string[] = [];
+		service.aoTrocarServidor(() => {
+			ordemEventos.push(`listener:${service.apiUrl()}`);
+		});
 
-		await service.salvarUrl('http://127.0.0.1:9000');
-		expect(callback).toHaveBeenCalledTimes(1);
+		const urlInicial = service.apiUrl();
+		const promessa = service.salvarUrl('http://127.0.0.1:9000');
+
+		// Enquanto Preferences.set aguarda, a URL pública ainda é a anterior.
+		expect(service.apiUrl()).toBe(urlInicial);
+		expect(ordemEventos).toEqual([]);
+
+		resolverSet();
+		await promessa;
+
+		expect(ordemEventos).toEqual([`listener:${urlInicial}`]);
 		expect(service.apiUrl()).toBe('http://127.0.0.1:9000');
 		expect(service.origemApi()).toBe('http://127.0.0.1:9000');
+	});
+
+	it('mantém URL antiga intacta quando Preferences.set falha', async () => {
+		preferencesSetMock.mockRejectedValue(new Error('Falha de armazenamento'));
+		const callback = vi.fn();
+		service.aoTrocarServidor(callback);
+		const urlInicial = service.apiUrl();
+
+		await expect(service.salvarUrl('http://10.0.0.88:8000')).rejects.toThrow('Falha de armazenamento');
+		expect(service.apiUrl()).toBe(urlInicial);
+		expect(callback).not.toHaveBeenCalled();
 	});
 });

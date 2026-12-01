@@ -8,6 +8,9 @@ on:
     paths-ignore:
       - "mobile/**"
 
+permissions:
+  contents: read
+
 jobs:
   testes:
     runs-on: ubuntu-latest

@@ -15,7 +15,7 @@ export default defineConfig({
 		deviceScaleFactor: 2,
 		isMobile: true,
 		hasTouch: true,
-		trace: 'retain-on-failure',
+		trace: 'off',
 	},
 	webServer: {
 		command: 'npm start -- --host 127.0.0.1 --port 8100',
