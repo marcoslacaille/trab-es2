@@ -1,12 +1,14 @@
 # API de Simulação de Eleição Eletrônica
 
 [![CI](https://github.com/marcoslacaille/trab-es2/actions/workflows/ci.yml/badge.svg)](https://github.com/marcoslacaille/trab-es2/actions/workflows/ci.yml)
+[![Mobile CI](https://github.com/marcoslacaille/trab-es2/actions/workflows/mobile-ci.yml/badge.svg)](https://github.com/marcoslacaille/trab-es2/actions/workflows/mobile-ci.yml)
 
 > **Documentação da API (Swagger UI): <https://marcoslacaille.github.io/trab-es2/>**
 
 | Entregável | Onde |
 | --- | --- |
 | Repositório | <https://github.com/marcoslacaille/trab-es2> |
+| Aplicativo Mobile (Ionic) | [`mobile/`](mobile/) e instruções em [`mobile/README.md`](mobile/README.md) |
 | Documentação da API | [Swagger UI publicado](https://marcoslacaille.github.io/trab-es2/) (só para consulta), [`docs/openapi.json`](docs/openapi.json) e, com a API no ar, <http://localhost:8000/docs> |
 | Arquitetura, modularização e banco | seções [4](#4-arquitetura), [5](#5-modularização) e [6](#6-modelagem-do-banco) deste README |
 | Postman | [`docs/colecao-postman.json`](docs/colecao-postman.json) e [`docs/ambiente-postman.json`](docs/ambiente-postman.json) |
@@ -44,7 +46,7 @@ python -m app.scripts.seed_demo
 uvicorn app.main:app --reload --no-access-log
 ```
 
-A API fica em <http://localhost:8000>, com `/docs` e `/health`. Sem a demonstração, `python -m app.scripts.criar_chefe` cria só o Chefe, com `CHEFE_CPF`, `CHEFE_NOME` e `CHEFE_SENHA` do `.env`; não existe rota para criar Chefe. O `seed_demo` cria o Chefe, 3 partidos, 6 eleitores, 10 candidatos e a eleição de hoje (00:00 às 23:59), ainda AGENDADA, e grava tudo ou nada. Para recomeçar do zero: `docker compose down -v`, `docker compose up -d --wait`, `alembic upgrade head` e `seed_demo`.
+A API fica em <http://localhost:8000>, com `/docs` e `/health`. Para conectar o aplicativo mobile a partir de um celular na rede local, inicie o Uvicorn com `--host 0.0.0.0 --port 8000` e ajuste `CORS_ORIGENS` no `.env` se necessário (o padrão já inclui as origens locais do Ionic e do Capacitor Android). As instruções do aplicativo mobile e da geração do APK estão em [`mobile/README.md`](mobile/README.md). Sem a demonstração, `python -m app.scripts.criar_chefe` cria só o Chefe, com `CHEFE_CPF`, `CHEFE_NOME` e `CHEFE_SENHA` do `.env`; não existe rota para criar Chefe. O `seed_demo` cria o Chefe, 3 partidos, 6 eleitores, 10 candidatos e a eleição de hoje (00:00 às 23:59), ainda AGENDADA, e grava tudo ou nada. Para recomeçar do zero: `docker compose down -v`, `docker compose up -d --wait`, `alembic upgrade head` e `seed_demo`.
 
 ## 3. Documentação da API
 
@@ -308,7 +310,7 @@ A eleição segue um ciclo só de ida: `AGENDADA` → `ABERTA` → `ENCERRADA`. 
 - **Token não revogável:** o token de acesso não pode ser revogado antes de expirar (60 min); isso é mitigado porque o usuário é recarregado do banco a cada requisição.
 - **HTTPS:** responsabilidade do ambiente onde a API for publicada.
 - **Sem limite de tentativas de login**, sem recuperação de senha e sem e-mail.
-- **Escopo:** sem frontend (a demonstração é no Postman), uma única seção, sem regras de "eleito" (o enunciado pede o **mais votado**) e sem geração automática do 2º turno.
+- **Escopo:** uma única seção, sem regras de "eleito" (o enunciado pede o **mais votado**) e sem geração automática do 2º turno. O aplicativo mobile Ionic fica na pasta [`mobile/`](mobile/).
 
 ## 9. Testes
 
