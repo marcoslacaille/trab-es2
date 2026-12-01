@@ -1,6 +1,23 @@
 import type { Cargo } from '../../core/types/dominio.types';
 import { DIGITOS_POR_CARGO } from '../../core/types/dominio.types';
 
+const FORMATADOR_DATA_BR = new Intl.DateTimeFormat('pt-BR', {
+	day: '2-digit',
+	month: '2-digit',
+	year: 'numeric',
+	timeZone: 'UTC',
+});
+
+const FORMATADOR_DATA_HORA_BR = new Intl.DateTimeFormat('pt-BR', {
+	day: '2-digit',
+	month: '2-digit',
+	year: 'numeric',
+	hour: '2-digit',
+	minute: '2-digit',
+});
+
+const FORMATADOR_NUMERO_BR = new Intl.NumberFormat('pt-BR');
+
 export function apenasDigitos(valor: string): string {
 	return valor.replace(/\D/g, '');
 }
@@ -50,11 +67,15 @@ export function formatarDataBr(isoDate: string): string {
 	if (!isoDate) {
 		return '';
 	}
-	const partes = isoDate.slice(0, 10).split('-');
-	if (partes.length !== 3) {
+	const partes = isoDate.slice(0, 10).split('-').map(Number);
+	if (partes.length !== 3 || partes.some((n) => Number.isNaN(n))) {
 		return isoDate;
 	}
-	return `${partes[2]}/${partes[1]}/${partes[0]}`;
+	const data = new Date(Date.UTC(partes[0], partes[1] - 1, partes[2]));
+	if (Number.isNaN(data.getTime())) {
+		return isoDate;
+	}
+	return FORMATADOR_DATA_BR.format(data);
 }
 
 export function formatarHoraCurta(horario: string): string {
@@ -69,13 +90,11 @@ export function formatarDataHoraBr(isoDateTime: string | null | undefined): stri
 	if (Number.isNaN(data.getTime())) {
 		return isoDateTime;
 	}
-	return data.toLocaleString('pt-BR', {
-		day: '2-digit',
-		month: '2-digit',
-		year: 'numeric',
-		hour: '2-digit',
-		minute: '2-digit',
-	});
+	return FORMATADOR_DATA_HORA_BR.format(data);
+}
+
+export function formatarNumeroBr(valor: number): string {
+	return FORMATADOR_NUMERO_BR.format(valor);
 }
 
 export function dataHojeIso(): string {
@@ -84,4 +103,14 @@ export function dataHojeIso(): string {
 	const mes = String(agora.getMonth() + 1).padStart(2, '0');
 	const dia = String(agora.getDate()).padStart(2, '0');
 	return `${ano}-${mes}-${dia}`;
+}
+
+export function focarPrimeiroCampoInvalido(container: HTMLElement | null): void {
+	if (!container) {
+		return;
+	}
+	const alvo = container.querySelector<HTMLElement>(
+		'ion-input.ng-invalid input, ion-select.ng-invalid, .ng-invalid input, .ng-invalid select',
+	);
+	alvo?.focus();
 }

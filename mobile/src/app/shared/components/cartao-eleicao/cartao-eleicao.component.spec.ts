@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
 
 import type { EleicaoResposta } from '../../../core/types/dominio.types';
@@ -20,6 +21,9 @@ describe('CartaoEleicaoComponent', () => {
 	});
 
 	it('habilita ações do Chefe com base nos links HATEOAS recebidos', () => {
+		TestBed.configureTestingModule({
+			providers: [provideRouter([])],
+		});
 		const fixture = TestBed.createComponent(CartaoEleicaoComponent);
 		fixture.componentRef.setInput(
 			'eleicao',
@@ -36,6 +40,9 @@ describe('CartaoEleicaoComponent', () => {
 	});
 
 	it('mantém ação Votar acessível para o Eleitor mesmo em eleição encerrada', () => {
+		TestBed.configureTestingModule({
+			providers: [provideRouter([])],
+		});
 		const fixture = TestBed.createComponent(CartaoEleicaoComponent);
 		fixture.componentRef.setInput('eleicao', eleicaoBase('ENCERRADA', ['resultado']));
 		fixture.componentRef.setInput('perfil', 'ELEITOR');

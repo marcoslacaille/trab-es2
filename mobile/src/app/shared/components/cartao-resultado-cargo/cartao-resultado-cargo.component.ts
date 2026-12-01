@@ -5,6 +5,7 @@ import { ribbonOutline, trophyOutline } from 'ionicons/icons';
 
 import type { ResultadoCargoResposta } from '../../../core/types/dominio.types';
 import { ROTULO_CARGO, ROTULO_SITUACAO_CARGO } from '../../../core/types/dominio.types';
+import { formatarNumeroBr } from '../../utils/validadores.util';
 
 @Component({
 	selector: 'app-cartao-resultado-cargo',
@@ -42,5 +43,9 @@ export class CartaoResultadoCargoComponent {
 
 	ehMaisVotado(numero: string): boolean {
 		return this.resultado().mais_votado?.numero === numero;
+	}
+
+	formatarContagem(valor: number): string {
+		return formatarNumeroBr(valor);
 	}
 }

@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import type { ViewWillEnter } from '@ionic/angular';
@@ -16,12 +16,17 @@ import { finalize } from 'rxjs';
 
 import type { ErroApi } from '../../../core/errors/error-mapper.service';
 import { ErrorMapperService } from '../../../core/errors/error-mapper.service';
+import type { TelaComAlteracoesPendentes } from '../../../core/guards/alteracoes-nao-salvas.guard';
 import type { AlteracaoEleicao, EleicaoResposta, NovaEleicao } from '../../../core/types/dominio.types';
 import { EleicaoService } from '../../../services/eleicao.service';
 import { CabecalhoSessaoComponent } from '../../../shared/components/cabecalho-sessao/cabecalho-sessao.component';
 import type { TipoEstadoTela } from '../../../shared/components/estado-tela/estado-tela.component';
 import { EstadoTelaComponent } from '../../../shared/components/estado-tela/estado-tela.component';
-import { dataHojeIso, formatarHoraCurta } from '../../../shared/utils/validadores.util';
+import {
+	dataHojeIso,
+	focarPrimeiroCampoInvalido,
+	formatarHoraCurta,
+} from '../../../shared/utils/validadores.util';
 
 @Component({
 	selector: 'app-eleicao-form-page',
@@ -40,13 +45,14 @@ import { dataHojeIso, formatarHoraCurta } from '../../../shared/utils/validadore
 		ReactiveFormsModule,
 	],
 })
-export class EleicaoFormPage implements ViewWillEnter {
+export class EleicaoFormPage implements ViewWillEnter, TelaComAlteracoesPendentes {
 	private readonly fb = inject(FormBuilder);
 	private readonly route = inject(ActivatedRoute);
 	private readonly router = inject(Router);
 	private readonly eleicaoService = inject(EleicaoService);
 	private readonly errorMapper = inject(ErrorMapperService);
 	private readonly toastCtrl = inject(ToastController);
+	private readonly elRef = inject(ElementRef<HTMLElement>);
 
 	readonly eleicaoId = signal<number | null>(null);
 	readonly original = signal<EleicaoResposta | null>(null);
@@ -74,6 +80,17 @@ export class EleicaoFormPage implements ViewWillEnter {
 		horario_abertura: ['08:00', [Validators.required]],
 		horario_encerramento: ['17:00', [Validators.required]],
 	});
+
+	@HostListener('window:beforeunload', ['$event'])
+	avisarAntesDeDescarregar(evento: BeforeUnloadEvent): void {
+		if (this.temAlteracoesNaoSalvas()) {
+			evento.preventDefault();
+		}
+	}
+
+	temAlteracoesNaoSalvas(): boolean {
+		return this.form.dirty && !this.salvando();
+	}
 
 	ionViewWillEnter(): void {
 		const idParam = this.route.snapshot.paramMap.get('id');
@@ -128,6 +145,7 @@ export class EleicaoFormPage implements ViewWillEnter {
 	salvar(): void {
 		if (this.form.invalid) {
 			this.form.markAllAsTouched();
+			focarPrimeiroCampoInvalido(this.elRef.nativeElement);
 			return;
 		}
 
@@ -149,6 +167,7 @@ export class EleicaoFormPage implements ViewWillEnter {
 				.pipe(finalize(() => this.salvando.set(false)))
 				.subscribe({
 					next: () => {
+						this.form.markAsPristine();
 						void this.finalizarComSucesso('Eleição agendada com sucesso.');
 					},
 					error: (err: unknown) => {
@@ -179,6 +198,7 @@ export class EleicaoFormPage implements ViewWillEnter {
 
 		if (Object.keys(alteracao).length === 0) {
 			this.salvando.set(false);
+			this.form.markAsPristine();
 			void this.finalizarComSucesso('Nenhuma alteração detectada.');
 			return;
 		}
@@ -188,6 +208,7 @@ export class EleicaoFormPage implements ViewWillEnter {
 			.pipe(finalize(() => this.salvando.set(false)))
 			.subscribe({
 				next: () => {
+					this.form.markAsPristine();
 					void this.finalizarComSucesso('Eleição atualizada com sucesso.');
 				},
 				error: (err: unknown) => {

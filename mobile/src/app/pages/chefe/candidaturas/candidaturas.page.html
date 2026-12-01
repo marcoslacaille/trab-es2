@@ -4,7 +4,7 @@
 	<div class="pagina-container">
 		<app-estado-tela
 			[estado]="estadoTela()"
-			mensagemCarregando="Carregando candidaturas da eleição..."
+			mensagemCarregando="Carregando candidaturas da eleição…"
 			[mensagemErro]="erro()?.mensagem ?? ''"
 			[codigoErro]="erro()?.codigo ?? ''"
 			[ehErroRede]="erro()?.ehErroRede ?? false"
@@ -27,7 +27,7 @@
 						(click)="abrirNovaCandidatura()"
 						data-testid="btn-nova-candidatura"
 					>
-						<ion-icon slot="start" name="add-outline"></ion-icon>
+						<ion-icon slot="start" name="add-outline" aria-hidden="true"></ion-icon>
 						Nova candidatura
 					</ion-button>
 					}
@@ -42,22 +42,26 @@
 				<!--alerta-inline-->
 				}
 
-				<div class="chips-filtro">
-					<ion-chip
-						[color]="filtroCargo() === null ? 'primary' : 'medium'"
-						[outline]="filtroCargo() !== null"
+				<div class="chips-filtro" role="group" aria-label="Filtrar candidaturas por cargo">
+					<button
+						type="button"
+						class="chip-filtro-btn"
+						[class.chip-filtro-btn--ativo]="filtroCargo() === null"
+						[attr.aria-pressed]="filtroCargo() === null"
 						(click)="selecionarFiltroCargo(null)"
 					>
-						<ion-label>Todos</ion-label>
-					</ion-chip>
+						Todos
+					</button>
 					@for (cargo of cargosPermitidos(); track cargo) {
-					<ion-chip
-						[color]="filtroCargo() === cargo ? 'primary' : 'medium'"
-						[outline]="filtroCargo() !== cargo"
+					<button
+						type="button"
+						class="chip-filtro-btn"
+						[class.chip-filtro-btn--ativo]="filtroCargo() === cargo"
+						[attr.aria-pressed]="filtroCargo() === cargo"
 						(click)="selecionarFiltroCargo(cargo)"
 					>
-						<ion-label>{{ rotuloCargo[cargo] }}</ion-label>
-					</ion-chip>
+						{{ rotuloCargo[cargo] }}
+					</button>
 					}
 				</div>
 				<!--chips-filtro-->
@@ -65,12 +69,12 @@
 			<!--resumo-pleito-->
 			} @if (exibirFormulario() && podeGerenciar()) {
 			<section class="cartao-base" data-testid="form-candidatura">
-				<h3 class="titulo-secao">
+				<h2 class="titulo-secao">
 					{{ editando() ? 'Editar candidatura' : 'Registrar candidatura' }}
-				</h3>
+				</h2>
 
 				@if (erroForm(); as falha) {
-				<div class="alerta-inline alerta-inline--erro">
+				<div class="alerta-inline alerta-inline--erro" role="alert">
 					<strong>{{ falha.codigo }}:</strong> {{ falha.mensagem }}
 				</div>
 				<!--alerta-inline-->
@@ -135,9 +139,12 @@
 
 					<ion-item fill="outline">
 						<ion-input
+							name="numero"
 							[label]="'Número na urna (' + digitosSelecionados() + ' dígitos)'"
 							labelPlacement="stacked"
 							inputmode="numeric"
+							autocomplete="off"
+							spellcheck="false"
 							[maxlength]="digitosSelecionados()"
 							formControlName="numero"
 							data-testid="input-candidatura-numero"
@@ -152,7 +159,7 @@
 						>
 							@if (salvando()) {
 							<ion-spinner name="crescent" slot="start"></ion-spinner>
-							Salvando... } @else { {{ editando() ? 'Salvar alterações' : 'Registrar' }} }
+							Salvando… } @else { {{ editando() ? 'Salvar alterações' : 'Registrar' }} }
 						</ion-button>
 
 						<ion-button type="button" fill="outline" color="medium" (click)="fecharFormulario()">
@@ -188,7 +195,7 @@
 					@if (podeGerenciar()) {
 					<div class="acoes-linha">
 						<ion-button size="small" fill="outline" (click)="abrirEdicao(item)">
-							<ion-icon slot="start" name="create-outline"></ion-icon>
+							<ion-icon slot="start" name="create-outline" aria-hidden="true"></ion-icon>
 							Editar
 						</ion-button>
 						<ion-button
@@ -197,7 +204,7 @@
 							color="danger"
 							(click)="confirmarRemocao(item)"
 						>
-							<ion-icon slot="start" name="trash-outline"></ion-icon>
+							<ion-icon slot="start" name="trash-outline" aria-hidden="true"></ion-icon>
 							Remover
 						</ion-button>
 					</div>

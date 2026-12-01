@@ -12,6 +12,40 @@
 html{
     color-scheme: light;
     font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: rgba(27, 75, 138, 0.14);
+}
+
+@media (pointer: fine){
+    html{
+        overscroll-behavior: none;
+    }
+}
+
+.skip-link{
+    position: absolute;
+    left: -9999px;
+    top: 8px;
+    z-index: 9999;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: #12335e;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.skip-link:focus-visible{
+    left: 12px;
+    outline: 3px solid #c27803;
+    outline-offset: 2px;
+}
+
+button:focus-visible,
+a:focus-visible{
+    outline: 2px solid var(--ion-color-primary);
+    outline-offset: 2px;
 }
 
 ion-toolbar{
@@ -43,6 +77,7 @@ ion-content{
     font-size: 16px;
     font-weight: 700;
     color: #12335e;
+    text-wrap: balance;
 }
 
 .subtitulo-secao{
@@ -135,6 +170,37 @@ ion-content{
     color: #56378c;
 }
 
+.chip-filtro-btn{
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid #c7d3e3;
+    background: #ffffff;
+    color: #33435a;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.chip-filtro-btn:hover{
+    background: #eef4fc;
+    border-color: #93b0d9;
+}
+
+.chip-filtro-btn--ativo{
+    background: var(--ion-color-primary);
+    border-color: var(--ion-color-primary);
+    color: #ffffff;
+}
+
+.chip-filtro-btn--ativo:hover{
+    background: var(--ion-color-primary-shade);
+    border-color: var(--ion-color-primary-shade);
+}
+
 .acoes-linha{
     display: flex;
     flex-wrap: wrap;
@@ -163,8 +229,15 @@ ion-content{
     background: #12335e;
     color: #ffffff;
     font-family: Consolas, monospace;
+    font-variant-numeric: tabular-nums;
     font-size: 13px;
     font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce){
+    .chip-filtro-btn{
+        transition: none;
+    }
 }
 
 @media (max-width: 380px){

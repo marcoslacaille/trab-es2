@@ -86,19 +86,19 @@
 		</app-estado-tela>
 
 		<section class="cartao-base">
-			<h3 class="titulo-secao">Aplicativo e Conexão</h3>
-			<p class="texto-suave">Servidor ativo: <code>{{ apiUrl() }}</code></p>
+			<h2 class="titulo-secao">Aplicativo e Conexão</h2>
+			<p class="texto-suave">Servidor ativo: <code translate="no">{{ apiUrl() }}</code></p>
 			<div class="acoes-conta">
 				<ion-button expand="block" fill="outline" color="primary" (click)="abrirServidor()">
-					<ion-icon slot="start" name="server-outline"></ion-icon>
+					<ion-icon slot="start" name="server-outline" aria-hidden="true"></ion-icon>
 					Configurar servidor da API
 				</ion-button>
-				<ion-button expand="block" fill="outline" color="primary" (click)="abrirIntegrantes()">
-					<ion-icon slot="start" name="people-outline"></ion-icon>
+				<ion-button expand="block" fill="outline" color="primary" routerLink="/sobre">
+					<ion-icon slot="start" name="people-outline" aria-hidden="true"></ion-icon>
 					Integrantes do grupo
 				</ion-button>
 				<ion-button expand="block" color="danger" (click)="sair()" data-testid="btn-sair">
-					<ion-icon slot="start" name="log-out-outline"></ion-icon>
+					<ion-icon slot="start" name="log-out-outline" aria-hidden="true"></ion-icon>
 					Encerrar sessão
 				</ion-button>
 			</div>

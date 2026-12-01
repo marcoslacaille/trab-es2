@@ -18,12 +18,12 @@
 		}
 		<div class="estado-acoes">
 			<ion-button fill="solid" color="primary" size="small" (click)="tentarNovamente.emit()">
-				<ion-icon slot="start" name="refresh-outline"></ion-icon>
+				<ion-icon slot="start" name="refresh-outline" aria-hidden="true"></ion-icon>
 				Tentar novamente
 			</ion-button>
 			@if (ehErroRede()) {
 				<ion-button fill="outline" color="medium" size="small" (click)="abrirServidor.emit()">
-					<ion-icon slot="start" name="settings-outline"></ion-icon>
+					<ion-icon slot="start" name="settings-outline" aria-hidden="true"></ion-icon>
 					Configurar servidor
 				</ion-button>
 			}

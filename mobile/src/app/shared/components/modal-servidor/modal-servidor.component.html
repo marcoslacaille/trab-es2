@@ -3,13 +3,13 @@
 		<ion-title>Servidor da API</ion-title>
 		<ion-buttons slot="end">
 			<ion-button (click)="fechar()" aria-label="Fechar">
-				<ion-icon slot="icon-only" name="close-outline"></ion-icon>
+				<ion-icon slot="icon-only" name="close-outline" aria-hidden="true"></ion-icon>
 			</ion-button>
 		</ion-buttons>
 	</ion-toolbar>
 </ion-header>
 
-<ion-content>
+<ion-content class="modal-servidor-conteudo">
 	<div class="pagina-container">
 		<div class="cartao-base">
 			<h2 class="titulo-secao">Endereço do Back-End FastAPI</h2>
@@ -21,20 +21,30 @@
 			<ion-item lines="outline" class="campo-url">
 				<ion-label position="stacked">URL base da API</ion-label>
 				<ion-input
+					name="urlServidor"
 					type="url"
 					[(ngModel)]="urlDigitada"
-					placeholder="http://127.0.0.1:8000"
+					placeholder="http://127.0.0.1:8000…"
 					autocomplete="off"
 					autocorrect="off"
+					spellcheck="false"
 					inputmode="url"
 					data-testid="input-url-servidor"
 				></ion-input>
 			</ion-item>
 
 			<div class="dicas-url">
-				<p><strong>Cabo USB (adb reverse):</strong> <code>http://127.0.0.1:8000</code></p>
-				<p><strong>Rede local / Hotspot:</strong> <code>http://&lt;IP-DO-PC&gt;:8000</code></p>
-				<p><strong>Túnel HTTPS:</strong> <code>https://&lt;subdominio&gt;.trycloudflare.com</code></p>
+				<p>
+					<strong>Cabo USB (adb reverse):</strong> <code translate="no">http://127.0.0.1:8000</code>
+				</p>
+				<p>
+					<strong>Rede local / Hotspot:</strong>
+					<code translate="no">http://&lt;IP-DO-PC&gt;:8000</code>
+				</p>
+				<p>
+					<strong>Túnel HTTPS:</strong>
+					<code translate="no">https://&lt;subdominio&gt;.trycloudflare.com</code>
+				</p>
 			</div>
 			<!--dicas-url-->
 
@@ -51,6 +61,7 @@
 					[class.alerta-inline--sucesso]="res.ok"
 					[class.alerta-inline--erro]="!res.ok"
 					role="status"
+					aria-live="polite"
 					data-testid="resultado-teste-servidor"
 				>
 					<div class="linha-resultado">
@@ -77,7 +88,7 @@
 					@if (testando()) {
 						<ion-spinner slot="start" name="dots"></ion-spinner>
 					} @else {
-						<ion-icon slot="start" name="pulse-outline"></ion-icon>
+						<ion-icon slot="start" name="pulse-outline" aria-hidden="true"></ion-icon>
 					}
 					Testar conexão (/health)
 				</ion-button>
@@ -89,12 +100,12 @@
 					(click)="salvar()"
 					data-testid="btn-salvar-servidor"
 				>
-					<ion-icon slot="start" name="save-outline"></ion-icon>
+					<ion-icon slot="start" name="save-outline" aria-hidden="true"></ion-icon>
 					Salvar endereço
 				</ion-button>
 
 				<ion-button expand="block" fill="clear" color="medium" size="small" (click)="usarPadrao()">
-					<ion-icon slot="start" name="refresh-outline"></ion-icon>
+					<ion-icon slot="start" name="refresh-outline" aria-hidden="true"></ion-icon>
 					Restaurar padrão ({{ urlPadrao }})
 				</ion-button>
 			</div>

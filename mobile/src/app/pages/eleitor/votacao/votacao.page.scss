@@ -26,7 +26,7 @@
     flex-shrink: 0;
 }
 
-.cabecalho-comprovante h3{
+.cabecalho-comprovante h2{
     margin: 0 0 2px;
     font-size: 16px;
     color: #145736;
@@ -125,6 +125,7 @@
     background: var(--eleicao-ambar-suave);
     color: #7c4900;
     font-family: Consolas, monospace;
+    font-variant-numeric: tabular-nums;
     font-size: 13px;
     font-weight: 700;
 }

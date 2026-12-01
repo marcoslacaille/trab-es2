@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import type { ViewWillEnter } from '@ionic/angular';
 import {
 	IonButton,
@@ -41,13 +41,13 @@ interface CandidaturaEnriquecida {
 		IonIcon,
 		IonRefresher,
 		IonRefresherContent,
+		RouterLink,
 	],
 })
 export class MinhasCandidaturasPage implements ViewWillEnter {
 	private readonly candidaturaService = inject(CandidaturaService);
 	private readonly eleicaoService = inject(EleicaoService);
 	private readonly errorMapper = inject(ErrorMapperService);
-	private readonly router = inject(Router);
 	private readonly modalCtrl = inject(ModalController);
 
 	readonly rotuloCargo = ROTULO_CARGO;
@@ -108,19 +108,13 @@ export class MinhasCandidaturasPage implements ViewWillEnter {
 			});
 	}
 
-	abrirApuracao(eleicaoId: number, tipo: 'PARCIAL' | 'FINAL'): void {
-		void this.router.navigate(['/candidato/tabs/apuracao'], {
-			queryParams: { eleicaoId, tipo },
-		});
-	}
-
 	async abrirServidor(): Promise<void> {
 		const modal = await this.modalCtrl.create({
 			component: ModalServidorComponent,
 		});
 		await modal.present();
-		const { data } = await modal.onWillDismiss<{ alterado?: boolean }>();
-		if (data?.alterado) {
+		const { role } = await modal.onWillDismiss();
+		if (role === 'saved') {
 			this.carregar();
 		}
 	}

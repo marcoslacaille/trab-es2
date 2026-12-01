@@ -55,7 +55,9 @@
 .destaque-texto{
     display: flex;
     flex-direction: column;
+    min-width: 0;
     font-size: 13px;
+    overflow-wrap: break-word;
 }
 
 .destaque-rotulo{
@@ -97,12 +99,19 @@
     display: flex;
     align-items: center;
     gap: 8px;
+    min-width: 0;
+    flex: 1;
+}
+
+.linha-nome-texto{
+    min-width: 0;
 }
 
 .cand-nome{
     display: block;
     font-size: 14px;
     color: #1c2230;
+    overflow-wrap: break-word;
 }
 
 .cand-partido{
@@ -113,6 +122,8 @@
 .linha-numeros{
     text-align: right;
     font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
 }
 
 .linha-numeros strong{
@@ -158,5 +169,6 @@
 
 .total-item strong{
     font-size: 14px;
+    font-variant-numeric: tabular-nums;
     color: #12335e;
 }

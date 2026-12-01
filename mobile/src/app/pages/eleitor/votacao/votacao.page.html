@@ -33,7 +33,7 @@
 					(click)="carregarCedula()"
 					data-testid="btn-abrir-cedula"
 				>
-					<ion-icon slot="start" name="refresh-outline"></ion-icon>
+					<ion-icon slot="start" name="refresh-outline" aria-hidden="true"></ion-icon>
 					Carregar cédula
 				</ion-button>
 			</div>
@@ -41,11 +41,16 @@
 		</section>
 		<!--seletor-pleito-->
 		} @if (comprovante(); as recibo) {
-		<section class="cartao-base cartao-comprovante" data-testid="comprovante-voto">
+		<section
+			class="cartao-base cartao-comprovante"
+			role="status"
+			aria-live="polite"
+			data-testid="comprovante-voto"
+		>
 			<div class="cabecalho-comprovante">
-				<ion-icon name="shield-checkmark-outline"></ion-icon>
+				<ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
 				<div>
-					<h3>{{ recibo.mensagem }}</h3>
+					<h2>{{ recibo.mensagem }}</h2>
 					<p class="texto-suave">
 						Cargo: <strong>{{ rotuloCargo[recibo.cargo] }}</strong> • Eleição #{{
 						recibo.eleicao_id }}
@@ -61,7 +66,14 @@
 		</section>
 		<!--cartao-comprovante-->
 		} @if (avisoReconciliacao(); as aviso) {
-		<div class="alerta-inline alerta-inline--aviso" data-testid="aviso-reconciliacao">{{ aviso }}</div>
+		<div
+			class="alerta-inline alerta-inline--aviso"
+			role="status"
+			aria-live="polite"
+			data-testid="aviso-reconciliacao"
+		>
+			{{ aviso }}
+		</div>
 		<!--alerta-inline-->
 		} @if (erroCedula() && statusNaRespostaErro() === 'ENCERRADA') {
 		<div class="alerta-inline alerta-inline--info atalho-resultado">
@@ -71,7 +83,7 @@
 				(click)="verResultadoFinal()"
 				data-testid="btn-ver-resultado-apos-encerrada"
 			>
-				<ion-icon slot="start" name="trophy-outline"></ion-icon>
+				<ion-icon slot="start" name="trophy-outline" aria-hidden="true"></ion-icon>
 				Consultar resultado final
 			</ion-button>
 		</div>
@@ -80,7 +92,7 @@
 
 		<app-estado-tela
 			[estado]="estadoTela()"
-			mensagemCarregando="Carregando cédula da eleição..."
+			mensagemCarregando="Carregando cédula da eleição…"
 			[mensagemErro]="erroAtivo()?.mensagem ?? ''"
 			[codigoErro]="erroAtivo()?.codigo ?? ''"
 			[ehErroRede]="erroAtivo()?.ehErroRede ?? false"
@@ -98,7 +110,7 @@
 					</div>
 					<!--titulo-previa-->
 					<span class="relogio-previa" data-testid="contador-previa">
-						<ion-icon name="time-outline"></ion-icon>
+						<ion-icon name="time-outline" aria-hidden="true"></ion-icon>
 						{{ contadorFormatado() }}
 					</span>
 				</div>
@@ -131,7 +143,11 @@
 				<p class="texto-suave">{{ previa.mensagem }}</p>
 
 				@if (erroVoto(); as falha) {
-				<div class="alerta-inline alerta-inline--erro" data-testid="erro-confirmacao-voto">
+				<div
+					class="alerta-inline alerta-inline--erro"
+					role="alert"
+					data-testid="erro-confirmacao-voto"
+				>
 					<strong>{{ falha.codigo }}:</strong> {{ falha.mensagem }}
 				</div>
 				<!--alerta-inline-->
@@ -146,7 +162,7 @@
 					>
 						@if (processandoVoto()) {
 						<ion-spinner name="crescent" slot="start"></ion-spinner>
-						Confirmando... } @else { {{ podeReenviarConfirmacao() ? 'Reenviar confirmação' :
+						Confirmando… } @else { {{ podeReenviarConfirmacao() ? 'Reenviar confirmação' :
 						'Confirmar voto' }} }
 					</ion-button>
 
@@ -167,7 +183,7 @@
 			<section class="bloco-teclado">
 				<div class="barra-voltar">
 					<ion-button fill="clear" size="small" (click)="voltarParaListaCargos()">
-						<ion-icon slot="start" name="arrow-back-outline"></ion-icon>
+						<ion-icon slot="start" name="arrow-back-outline" aria-hidden="true"></ion-icon>
 						Voltar aos cargos
 					</ion-button>
 					@if (cargo.ja_votou) {
@@ -183,7 +199,7 @@
 				</div>
 				<!--alerta-inline-->
 				} @if (erroVoto(); as falha) {
-				<div class="alerta-inline alerta-inline--erro" data-testid="erro-registro-voto">
+				<div class="alerta-inline alerta-inline--erro" role="alert" data-testid="erro-registro-voto">
 					<strong>{{ falha.codigo }}:</strong> {{ falha.mensagem }}
 				</div>
 				<!--alerta-inline-->
@@ -215,7 +231,7 @@
 								<h3>{{ rotuloCargo[item.cargo] }}</h3>
 								@if (item.ja_votou) {
 								<span class="chip-status chip-status--aberta">
-									<ion-icon name="checkmark-circle-outline"></ion-icon>
+									<ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
 									Já votado
 								</span>
 								} @else {
@@ -237,7 +253,7 @@
 							(click)="selecionarCargo(item)"
 							[attr.data-testid]="'btn-votar-cargo-' + item.cargo"
 						>
-							<ion-icon slot="start" name="checkbox-outline"></ion-icon>
+							<ion-icon slot="start" name="checkbox-outline" aria-hidden="true"></ion-icon>
 							{{ item.ja_votou ? 'Votar novamente' : 'Votar' }}
 						</ion-button>
 					</article>
@@ -250,7 +266,7 @@
 
 			@if (participacao(); as part) {
 			<section class="cartao-base" data-testid="resumo-participacao">
-				<h3 class="titulo-secao">Minha participação nesta eleição</h3>
+				<h2 class="titulo-secao">Sua participação nesta eleição</h2>
 				<p class="subtitulo-secao">
 					Registro de comparecimento por cargo (sem armazenar ou exibir sua escolha).
 				</p>

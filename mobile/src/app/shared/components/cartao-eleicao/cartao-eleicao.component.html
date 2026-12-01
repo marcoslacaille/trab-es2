@@ -28,10 +28,11 @@
 				[color]="eleicao().status === 'ABERTA' ? 'secondary' : 'medium'"
 				[fill]="eleicao().status === 'ABERTA' ? 'solid' : 'outline'"
 				[disabled]="ocupado()"
-				(click)="acao.emit('votar')"
+				[routerLink]="['/eleitor/tabs/votacao']"
+				[queryParams]="{ eleicaoId: eleicao().id }"
 				[attr.data-testid]="'btn-votar-eleicao-' + eleicao().id"
 			>
-				<ion-icon slot="start" name="checkbox-outline"></ion-icon>
+				<ion-icon slot="start" name="checkbox-outline" aria-hidden="true"></ion-icon>
 				Votar
 			</ion-button>
 		}
@@ -42,9 +43,9 @@
 				fill="outline"
 				color="primary"
 				[disabled]="ocupado()"
-				(click)="acao.emit('editar')"
+				[routerLink]="['/chefe/eleicoes', eleicao().id, 'editar']"
 			>
-				<ion-icon slot="start" name="create-outline"></ion-icon>
+				<ion-icon slot="start" name="create-outline" aria-hidden="true"></ion-icon>
 				Editar
 			</ion-button>
 		}
@@ -55,10 +56,10 @@
 				fill="outline"
 				color="primary"
 				[disabled]="ocupado()"
-				(click)="acao.emit('candidaturas')"
+				[routerLink]="['/chefe/eleicoes', eleicao().id, 'candidaturas']"
 				[attr.data-testid]="'btn-candidaturas-eleicao-' + eleicao().id"
 			>
-				<ion-icon slot="start" name="people-outline"></ion-icon>
+				<ion-icon slot="start" name="people-outline" aria-hidden="true"></ion-icon>
 				Candidaturas
 			</ion-button>
 		}
@@ -72,7 +73,7 @@
 				(click)="acao.emit('abrir')"
 				[attr.data-testid]="'btn-abrir-eleicao-' + eleicao().id"
 			>
-				<ion-icon slot="start" name="lock-open-outline"></ion-icon>
+				<ion-icon slot="start" name="lock-open-outline" aria-hidden="true"></ion-icon>
 				Abrir eleição
 			</ion-button>
 		}
@@ -86,7 +87,7 @@
 				(click)="acao.emit('encerrar')"
 				[attr.data-testid]="'btn-encerrar-eleicao-' + eleicao().id"
 			>
-				<ion-icon slot="start" name="lock-closed-outline"></ion-icon>
+				<ion-icon slot="start" name="lock-closed-outline" aria-hidden="true"></ion-icon>
 				Encerrar
 			</ion-button>
 		}
@@ -97,10 +98,11 @@
 				fill="outline"
 				color="tertiary"
 				[disabled]="ocupado()"
-				(click)="acao.emit('parcial')"
+				[routerLink]="[rotaApuracao()]"
+				[queryParams]="{ eleicaoId: eleicao().id, tipo: 'PARCIAL' }"
 				[attr.data-testid]="'btn-parcial-eleicao-' + eleicao().id"
 			>
-				<ion-icon slot="start" name="bar-chart-outline"></ion-icon>
+				<ion-icon slot="start" name="bar-chart-outline" aria-hidden="true"></ion-icon>
 				Parcial
 			</ion-button>
 		}
@@ -111,10 +113,11 @@
 				fill="solid"
 				color="primary"
 				[disabled]="ocupado()"
-				(click)="acao.emit('resultado')"
+				[routerLink]="[rotaApuracao()]"
+				[queryParams]="{ eleicaoId: eleicao().id, tipo: 'FINAL' }"
 				[attr.data-testid]="'btn-resultado-eleicao-' + eleicao().id"
 			>
-				<ion-icon slot="start" name="trophy-outline"></ion-icon>
+				<ion-icon slot="start" name="trophy-outline" aria-hidden="true"></ion-icon>
 				Resultado
 			</ion-button>
 		}

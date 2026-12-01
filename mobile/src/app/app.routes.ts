@@ -1,5 +1,6 @@
 import type { Routes } from '@angular/router';
 
+import { alteracoesNaoSalvasGuard } from './core/guards/alteracoes-nao-salvas.guard';
 import { authGuard } from './core/guards/auth.guard';
 import { perfilGuard } from './core/guards/perfil.guard';
 
@@ -33,6 +34,7 @@ export const routes: Routes = [
 					},
 					{
 						path: 'cadastros',
+						canDeactivate: [alteracoesNaoSalvasGuard],
 						loadComponent: () =>
 							import('./pages/chefe/cadastros/cadastros.page').then((m) => m.CadastrosPage),
 					},
@@ -55,16 +57,19 @@ export const routes: Routes = [
 			},
 			{
 				path: 'eleicoes/nova',
+				canDeactivate: [alteracoesNaoSalvasGuard],
 				loadComponent: () =>
 					import('./pages/chefe/eleicao-form/eleicao-form.page').then((m) => m.EleicaoFormPage),
 			},
 			{
 				path: 'eleicoes/:id/editar',
+				canDeactivate: [alteracoesNaoSalvasGuard],
 				loadComponent: () =>
 					import('./pages/chefe/eleicao-form/eleicao-form.page').then((m) => m.EleicaoFormPage),
 			},
 			{
 				path: 'eleicoes/:id/candidaturas',
+				canDeactivate: [alteracoesNaoSalvasGuard],
 				loadComponent: () =>
 					import('./pages/chefe/candidaturas/candidaturas.page').then((m) => m.CandidaturasPage),
 			},

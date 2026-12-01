@@ -19,7 +19,7 @@ export type TipoEstadoTela = 'carregando' | 'erro' | 'vazio' | 'pronto';
 })
 export class EstadoTelaComponent {
 	readonly estado = input.required<TipoEstadoTela>();
-	readonly mensagemCarregando = input<string>('Carregando dados da API...');
+	readonly mensagemCarregando = input<string>('Carregando dados da API…');
 	readonly tituloErro = input<string>('Não foi possível carregar');
 	readonly mensagemErro = input<string>('');
 	readonly codigoErro = input<string>('');

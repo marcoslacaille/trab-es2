@@ -1,5 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
-import { Router } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import {
 	IonBackButton,
 	IonButton,
@@ -21,11 +21,10 @@ import { ModalServidorComponent } from '../modal-servidor/modal-servidor.compone
 	selector: 'app-cabecalho-sessao',
 	templateUrl: './cabecalho-sessao.component.html',
 	styleUrls: ['./cabecalho-sessao.component.scss'],
-	imports: [IonBackButton, IonButton, IonButtons, IonHeader, IonIcon, IonTitle, IonToolbar],
+	imports: [IonBackButton, IonButton, IonButtons, IonHeader, IonIcon, IonTitle, IonToolbar, RouterLink],
 })
 export class CabecalhoSessaoComponent {
 	private readonly session = inject(SessionService);
-	private readonly router = inject(Router);
 	private readonly modalCtrl = inject(ModalController);
 
 	readonly titulo = input.required<string>();
@@ -52,10 +51,6 @@ export class CabecalhoSessaoComponent {
 
 	constructor() {
 		addIcons({ logOutOutline, peopleOutline, settingsOutline });
-	}
-
-	abrirSobre(): void {
-		void this.router.navigateByUrl('/sobre');
 	}
 
 	async abrirServidor(): Promise<void> {

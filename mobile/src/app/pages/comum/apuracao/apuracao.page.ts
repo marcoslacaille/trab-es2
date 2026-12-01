@@ -1,10 +1,9 @@
 import type { OnDestroy } from '@angular/core';
 import { Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import type { ViewDidEnter, ViewWillLeave } from '@ionic/angular';
 import {
 	IonButton,
-	IonChip,
 	IonContent,
 	IonIcon,
 	IonItem,
@@ -34,7 +33,7 @@ import { CartaoResultadoCargoComponent } from '../../../shared/components/cartao
 import type { TipoEstadoTela } from '../../../shared/components/estado-tela/estado-tela.component';
 import { EstadoTelaComponent } from '../../../shared/components/estado-tela/estado-tela.component';
 import { ModalServidorComponent } from '../../../shared/components/modal-servidor/modal-servidor.component';
-import { formatarDataHoraBr } from '../../../shared/utils/validadores.util';
+import { formatarDataHoraBr, formatarNumeroBr } from '../../../shared/utils/validadores.util';
 
 type TipoConsulta = 'PARCIAL' | 'FINAL';
 
@@ -47,7 +46,6 @@ type TipoConsulta = 'PARCIAL' | 'FINAL';
 		CartaoResultadoCargoComponent,
 		EstadoTelaComponent,
 		IonButton,
-		IonChip,
 		IonContent,
 		IonIcon,
 		IonItem,
@@ -63,6 +61,7 @@ type TipoConsulta = 'PARCIAL' | 'FINAL';
 })
 export class ApuracaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 	private readonly route = inject(ActivatedRoute);
+	private readonly router = inject(Router);
 	private readonly session = inject(SessionService);
 	private readonly eleicaoService = inject(EleicaoService);
 	private readonly apuracaoService = inject(ApuracaoService);
@@ -152,6 +151,7 @@ export class ApuracaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 
 		const paramEleicao = Number(this.route.snapshot.queryParamMap.get('eleicaoId'));
 		const paramTipo = this.route.snapshot.queryParamMap.get('tipo');
+		const paramCargo = this.route.snapshot.queryParamMap.get('cargo') as Cargo | null;
 
 		this.eleicaoService
 			.listar()
@@ -182,7 +182,9 @@ export class ApuracaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 						this.tipoConsulta.set(escolhida.status === 'ENCERRADA' ? 'FINAL' : 'PARCIAL');
 					}
 
-					if (!this.podeFiltrarCargo()) {
+					if (paramCargo && ORDEM_CARGOS.includes(paramCargo) && this.podeFiltrarCargo()) {
+						this.cargoFiltro.set(paramCargo);
+					} else if (!this.podeFiltrarCargo()) {
 						this.cargoFiltro.set(null);
 					}
 
@@ -204,6 +206,7 @@ export class ApuracaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 		if (!this.podeFiltrarCargo()) {
 			this.cargoFiltro.set(null);
 		}
+		this.sincronizarUrl();
 		this.consultarApuracao();
 	}
 
@@ -213,6 +216,7 @@ export class ApuracaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 		if (!this.podeFiltrarCargo()) {
 			this.cargoFiltro.set(null);
 		}
+		this.sincronizarUrl();
 		this.consultarApuracao();
 	}
 
@@ -221,6 +225,7 @@ export class ApuracaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 			return;
 		}
 		this.cargoFiltro.set(cargo);
+		this.sincronizarUrl();
 		this.consultarApuracao();
 	}
 
@@ -231,6 +236,7 @@ export class ApuracaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 
 	irParaResultadoFinal(): void {
 		this.tipoConsulta.set('FINAL');
+		this.sincronizarUrl();
 		this.consultarApuracao();
 	}
 
@@ -274,15 +280,32 @@ export class ApuracaoPage implements ViewDidEnter, ViewWillLeave, OnDestroy {
 		return formatarDataHoraBr(iso);
 	}
 
+	formatarContagem(valor: number): string {
+		return formatarNumeroBr(valor);
+	}
+
 	async abrirServidor(): Promise<void> {
 		const modal = await this.modalCtrl.create({
 			component: ModalServidorComponent,
 		});
 		await modal.present();
-		const { data } = await modal.onWillDismiss<{ alterado?: boolean }>();
-		if (data?.alterado) {
+		const { role } = await modal.onWillDismiss();
+		if (role === 'saved') {
 			this.carregarListaEleicoes();
 		}
+	}
+
+	private sincronizarUrl(): void {
+		void this.router.navigate([], {
+			relativeTo: this.route,
+			queryParams: {
+				eleicaoId: this.eleicaoSelecionadaId(),
+				tipo: this.tipoConsulta(),
+				cargo: this.podeFiltrarCargo() ? this.cargoFiltro() : null,
+			},
+			queryParamsHandling: 'merge',
+			replaceUrl: true,
+		});
 	}
 
 	private escolherEleicaoInicial(lista: EleicaoResposta[], paramEleicao: number): EleicaoResposta {

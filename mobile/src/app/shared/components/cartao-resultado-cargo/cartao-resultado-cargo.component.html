@@ -24,7 +24,7 @@
 				</span>
 				<strong>{{ lider.nome_urna }} ({{ lider.partido_sigla }} · {{ lider.numero }})</strong>
 				<small>
-					{{ lider.votos }} voto(s) · {{ lider.percentual_validos }}% dos válidos
+					{{ formatarContagem(lider.votos) }} voto(s) · {{ lider.percentual_validos }}% dos válidos
 					@if (resultado().criterio === 'DESEMPATE_POR_IDADE') {
 						· Critério: maior idade
 					}
@@ -41,15 +41,16 @@
 				<div class="linha-cabecalho">
 					<div class="linha-nome-bloco">
 						<span class="badge-numero">{{ cand.numero }}</span>
-						<div>
+						<div class="linha-nome-texto">
 							<strong class="cand-nome">{{ cand.nome_urna }}</strong>
 							<span class="cand-partido">{{ cand.partido_sigla }}</span>
 						</div>
+						<!--linha-nome-texto-->
 					</div>
 					<!--linha-nome-bloco-->
 					<div class="linha-numeros">
 						<strong>{{ cand.percentual_validos }}%</strong>
-						<span>{{ cand.votos }} voto(s)</span>
+						<span>{{ formatarContagem(cand.votos) }} voto(s)</span>
 					</div>
 					<!--linha-numeros-->
 				</div>
@@ -68,22 +69,22 @@
 	<div class="resumo-totais">
 		<div class="total-item">
 			<span>Total</span>
-			<strong>{{ resultado().total_votos }}</strong>
+			<strong>{{ formatarContagem(resultado().total_votos) }}</strong>
 		</div>
 		<!--total-item-->
 		<div class="total-item">
 			<span>Válidos</span>
-			<strong>{{ resultado().votos_validos }}</strong>
+			<strong>{{ formatarContagem(resultado().votos_validos) }}</strong>
 		</div>
 		<!--total-item-->
 		<div class="total-item">
 			<span>Brancos</span>
-			<strong>{{ resultado().brancos }}</strong>
+			<strong>{{ formatarContagem(resultado().brancos) }}</strong>
 		</div>
 		<!--total-item-->
 		<div class="total-item">
 			<span>Nulos</span>
-			<strong>{{ resultado().nulos }}</strong>
+			<strong>{{ formatarContagem(resultado().nulos) }}</strong>
 		</div>
 		<!--total-item-->
 	</div>

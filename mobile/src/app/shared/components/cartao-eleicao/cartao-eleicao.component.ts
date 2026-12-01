@@ -1,4 +1,5 @@
 import { Component, computed, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { IonButton, IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
@@ -17,14 +18,13 @@ import type { EleicaoResposta, Perfil } from '../../../core/types/dominio.types'
 import { ROTULO_STATUS_ELEICAO, temLinkEleicao } from '../../../core/types/dominio.types';
 import { formatarDataBr, formatarHoraCurta } from '../../utils/validadores.util';
 
-export type AcaoCartaoEleicao =
-	'editar' | 'candidaturas' | 'abrir' | 'encerrar' | 'votar' | 'parcial' | 'resultado';
+export type AcaoCartaoEleicao = 'abrir' | 'encerrar';
 
 @Component({
 	selector: 'app-cartao-eleicao',
 	templateUrl: './cartao-eleicao.component.html',
 	styleUrls: ['./cartao-eleicao.component.scss'],
-	imports: [IonButton, IonIcon],
+	imports: [IonButton, IonIcon, RouterLink],
 })
 export class CartaoEleicaoComponent {
 	readonly eleicao = input.required<EleicaoResposta>();
@@ -59,6 +59,19 @@ export class CartaoEleicaoComponent {
 	readonly podeResultado = computed(() => temLinkEleicao(this.eleicao(), 'resultado'));
 	// Para o Eleitor, o botão Votar fica acessível em qualquer status para a API responder 409 quando fechada.
 	readonly mostrarVotarEleitor = computed(() => this.perfil() === 'ELEITOR');
+
+	readonly rotaApuracao = computed(() => {
+		switch (this.perfil()) {
+			case 'CHEFE_SECAO':
+				return '/chefe/tabs/apuracao';
+			case 'ELEITOR':
+				return '/eleitor/tabs/apuracao';
+			case 'CANDIDATO':
+				return '/candidato/tabs/apuracao';
+			default:
+				return '/login';
+		}
+	});
 
 	constructor() {
 		addIcons({

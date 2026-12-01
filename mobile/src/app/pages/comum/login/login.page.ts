@@ -1,7 +1,7 @@
 import type { OnInit } from '@angular/core';
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
 	IonButton,
 	IonContent,
@@ -27,12 +27,23 @@ import { ApiConfigService } from '../../../core/config/api-config.service';
 import { ErrorMapperService } from '../../../core/errors/error-mapper.service';
 import { AuthService } from '../../../services/auth.service';
 import { ModalServidorComponent } from '../../../shared/components/modal-servidor/modal-servidor.component';
+import { focarPrimeiroCampoInvalido } from '../../../shared/utils/validadores.util';
 
 @Component({
 	selector: 'app-login',
 	templateUrl: './login.page.html',
 	styleUrls: ['./login.page.scss'],
-	imports: [IonButton, IonContent, IonIcon, IonInput, IonItem, IonLabel, IonSpinner, ReactiveFormsModule],
+	imports: [
+		IonButton,
+		IonContent,
+		IonIcon,
+		IonInput,
+		IonItem,
+		IonLabel,
+		IonSpinner,
+		ReactiveFormsModule,
+		RouterLink,
+	],
 })
 export class LoginPage implements OnInit {
 	private readonly fb = inject(FormBuilder);
@@ -42,6 +53,7 @@ export class LoginPage implements OnInit {
 	private readonly errorMapper = inject(ErrorMapperService);
 	private readonly router = inject(Router);
 	private readonly modalCtrl = inject(ModalController);
+	private readonly elRef = inject(ElementRef<HTMLElement>);
 
 	readonly apiUrl = this.apiConfig.apiUrl;
 	readonly entrando = signal(false);
@@ -89,6 +101,7 @@ export class LoginPage implements OnInit {
 		if (this.form.invalid) {
 			this.form.markAllAsTouched();
 			this.erroLogin.set('Informe o CPF e a senha para entrar.');
+			focarPrimeiroCampoInvalido(this.elRef.nativeElement);
 			return;
 		}
 
@@ -119,9 +132,5 @@ export class LoginPage implements OnInit {
 			this.erroLogin.set(null);
 			this.ehErroRede.set(false);
 		}
-	}
-
-	abrirIntegrantes(): void {
-		void this.router.navigateByUrl('/sobre');
 	}
 }

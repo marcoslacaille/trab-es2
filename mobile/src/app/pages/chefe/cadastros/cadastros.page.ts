@@ -1,5 +1,6 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import type { ViewWillEnter } from '@ionic/angular';
 import {
 	AlertController,
@@ -32,6 +33,7 @@ import { finalize } from 'rxjs';
 
 import type { ErroApi } from '../../../core/errors/error-mapper.service';
 import { ErrorMapperService } from '../../../core/errors/error-mapper.service';
+import type { TelaComAlteracoesPendentes } from '../../../core/guards/alteracoes-nao-salvas.guard';
 import type {
 	AlteracaoCandidato,
 	AlteracaoEleitor,
@@ -51,6 +53,7 @@ import { EstadoTelaComponent } from '../../../shared/components/estado-tela/esta
 import { ModalServidorComponent } from '../../../shared/components/modal-servidor/modal-servidor.component';
 import {
 	apenasDigitos,
+	focarPrimeiroCampoInvalido,
 	formatarCpf,
 	formatarDataBr,
 	formatarDataHoraBr,
@@ -80,8 +83,10 @@ type AbaCadastro = 'eleitores' | 'candidatos' | 'partidos';
 		ReactiveFormsModule,
 	],
 })
-export class CadastrosPage implements ViewWillEnter {
+export class CadastrosPage implements ViewWillEnter, TelaComAlteracoesPendentes {
 	private readonly fb = inject(FormBuilder);
+	private readonly route = inject(ActivatedRoute);
+	private readonly router = inject(Router);
 	private readonly eleitorService = inject(EleitorService);
 	private readonly candidatoService = inject(CandidatoService);
 	private readonly partidoService = inject(PartidoService);
@@ -89,6 +94,7 @@ export class CadastrosPage implements ViewWillEnter {
 	private readonly alertCtrl = inject(AlertController);
 	private readonly toastCtrl = inject(ToastController);
 	private readonly modalCtrl = inject(ModalController);
+	private readonly elRef = inject(ElementRef<HTMLElement>);
 
 	readonly aba = signal<AbaCadastro>('eleitores');
 	readonly buscaTexto = signal('');
@@ -176,16 +182,58 @@ export class CadastrosPage implements ViewWillEnter {
 		});
 	}
 
+	@HostListener('window:beforeunload', ['$event'])
+	avisarAntesDeDescarregar(evento: BeforeUnloadEvent): void {
+		if (this.temAlteracoesNaoSalvas()) {
+			evento.preventDefault();
+		}
+	}
+
+	temAlteracoesNaoSalvas(): boolean {
+		if (!this.exibirForm() || this.salvando()) {
+			return false;
+		}
+		if (this.aba() === 'eleitores') {
+			return this.formEleitor.dirty;
+		}
+		if (this.aba() === 'candidatos') {
+			return this.formCandidato.dirty;
+		}
+		return this.formPartido.dirty;
+	}
+
 	ionViewWillEnter(): void {
+		const abaParam = this.route.snapshot.queryParamMap.get('aba');
+		if (abaParam === 'eleitores' || abaParam === 'candidatos' || abaParam === 'partidos') {
+			this.aba.set(abaParam);
+		}
+		const buscaParam = this.route.snapshot.queryParamMap.get('busca');
+		if (buscaParam !== null) {
+			this.buscaTexto.set(buscaParam);
+		}
+		const paginaParam = Number(this.route.snapshot.queryParamMap.get('pagina'));
+		if (Number.isInteger(paginaParam) && paginaParam >= 1) {
+			this.paginaAtual.set(paginaParam);
+		}
 		this.carregarAbaAtual();
 	}
 
 	alterarAba(valor: string | number | undefined): void {
 		const nova = (valor as AbaCadastro) || 'eleitores';
+		if (nova === this.aba()) {
+			return;
+		}
+		if (
+			this.temAlteracoesNaoSalvas() &&
+			!window.confirm('Existem alterações não salvas no formulário. Deseja trocar de aba?')
+		) {
+			return;
+		}
 		this.aba.set(nova);
 		this.buscaTexto.set('');
 		this.paginaAtual.set(1);
 		this.fecharFormulariosEDetalhes();
+		this.sincronizarUrl();
 		this.carregarAbaAtual();
 	}
 
@@ -198,6 +246,7 @@ export class CadastrosPage implements ViewWillEnter {
 		this.erroAcao.set(null);
 		this.detalheEleitor.set(null);
 		this.detalheCandidato.set(null);
+		this.sincronizarUrl();
 
 		// Busca por "#ID" consulta diretamente a rota GET /{recurso}/{id}, útil para localizar ou testar 404.
 		const termo = this.buscaTexto().trim();
@@ -217,6 +266,7 @@ export class CadastrosPage implements ViewWillEnter {
 		this.paginaAtual.set(1);
 		this.detalheEleitor.set(null);
 		this.detalheCandidato.set(null);
+		this.sincronizarUrl();
 		this.carregarAbaAtual();
 	}
 
@@ -226,6 +276,7 @@ export class CadastrosPage implements ViewWillEnter {
 			return;
 		}
 		this.paginaAtual.set(proxima);
+		this.sincronizarUrl();
 		this.carregarAbaAtual();
 	}
 
@@ -375,6 +426,9 @@ export class CadastrosPage implements ViewWillEnter {
 		this.detalheCandidato.set(null);
 		this.erroForm.set(null);
 		this.erroAcao.set(null);
+		this.formEleitor.markAsPristine();
+		this.formCandidato.markAsPristine();
+		this.formPartido.markAsPristine();
 	}
 
 	erroCampo(campo: string): string | null {
@@ -384,6 +438,7 @@ export class CadastrosPage implements ViewWillEnter {
 	salvarEleitor(): void {
 		if (this.formEleitor.invalid) {
 			this.formEleitor.markAllAsTouched();
+			focarPrimeiroCampoInvalido(this.elRef.nativeElement);
 			return;
 		}
 		const v = this.formEleitor.getRawValue();
@@ -448,6 +503,7 @@ export class CadastrosPage implements ViewWillEnter {
 	salvarCandidato(): void {
 		if (this.formCandidato.invalid) {
 			this.formCandidato.markAllAsTouched();
+			focarPrimeiroCampoInvalido(this.elRef.nativeElement);
 			return;
 		}
 		const v = this.formCandidato.getRawValue();
@@ -516,6 +572,7 @@ export class CadastrosPage implements ViewWillEnter {
 	salvarPartido(): void {
 		if (this.formPartido.invalid) {
 			this.formPartido.markAllAsTouched();
+			focarPrimeiroCampoInvalido(this.elRef.nativeElement);
 			return;
 		}
 		const v = this.formPartido.getRawValue();
@@ -544,7 +601,7 @@ export class CadastrosPage implements ViewWillEnter {
 	async confirmarExclusaoEleitor(item: EleitorResposta): Promise<void> {
 		const alerta = await this.alertCtrl.create({
 			header: 'Excluir eleitor',
-			message: `Deseja excluir "${item.nome}"? A API bloqueia a exclusão se o eleitor já tiver participado de alguma eleição.`,
+			message: `Deseja excluir “${item.nome}”? A API bloqueia a exclusão se o eleitor já tiver participado de alguma eleição.`,
 			buttons: [
 				{ text: 'Cancelar', role: 'cancel' },
 				{
@@ -562,7 +619,7 @@ export class CadastrosPage implements ViewWillEnter {
 	async confirmarExclusaoCandidato(item: CandidatoResposta): Promise<void> {
 		const alerta = await this.alertCtrl.create({
 			header: 'Excluir candidato',
-			message: `Deseja excluir "${item.nome_urna}"? A API bloqueia a exclusão se houver candidaturas vinculadas.`,
+			message: `Deseja excluir “${item.nome_urna}”? A API bloqueia a exclusão se houver candidaturas vinculadas.`,
 			buttons: [
 				{ text: 'Cancelar', role: 'cancel' },
 				{
@@ -594,10 +651,24 @@ export class CadastrosPage implements ViewWillEnter {
 			component: ModalServidorComponent,
 		});
 		await modal.present();
-		const { data } = await modal.onWillDismiss<{ alterado?: boolean }>();
-		if (data?.alterado) {
+		const { role } = await modal.onWillDismiss();
+		if (role === 'saved') {
 			this.carregarAbaAtual();
 		}
+	}
+
+	private sincronizarUrl(): void {
+		const busca = this.buscaTexto().trim();
+		void this.router.navigate([], {
+			relativeTo: this.route,
+			queryParams: {
+				aba: this.aba(),
+				busca: busca || null,
+				pagina: this.paginaAtual() > 1 ? this.paginaAtual() : null,
+			},
+			queryParamsHandling: 'merge',
+			replaceUrl: true,
+		});
 	}
 
 	private buscarPorId(id: number): void {

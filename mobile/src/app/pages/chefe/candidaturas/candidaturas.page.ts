@@ -1,16 +1,14 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import type { ViewWillEnter } from '@ionic/angular';
 import {
 	AlertController,
 	IonButton,
-	IonChip,
 	IonContent,
 	IonIcon,
 	IonInput,
 	IonItem,
-	IonLabel,
 	IonSelect,
 	IonSelectOption,
 	IonSpinner,
@@ -22,6 +20,7 @@ import { finalize, forkJoin } from 'rxjs';
 
 import type { ErroApi } from '../../../core/errors/error-mapper.service';
 import { ErrorMapperService } from '../../../core/errors/error-mapper.service';
+import type { TelaComAlteracoesPendentes } from '../../../core/guards/alteracoes-nao-salvas.guard';
 import type {
 	AlteracaoCandidatura,
 	CandidatoResposta,
@@ -45,7 +44,7 @@ import { PartidoService } from '../../../services/partido.service';
 import { CabecalhoSessaoComponent } from '../../../shared/components/cabecalho-sessao/cabecalho-sessao.component';
 import type { TipoEstadoTela } from '../../../shared/components/estado-tela/estado-tela.component';
 import { EstadoTelaComponent } from '../../../shared/components/estado-tela/estado-tela.component';
-import { apenasDigitos } from '../../../shared/utils/validadores.util';
+import { apenasDigitos, focarPrimeiroCampoInvalido } from '../../../shared/utils/validadores.util';
 
 @Component({
 	selector: 'app-candidaturas-page',
@@ -55,19 +54,17 @@ import { apenasDigitos } from '../../../shared/utils/validadores.util';
 		CabecalhoSessaoComponent,
 		EstadoTelaComponent,
 		IonButton,
-		IonChip,
 		IonContent,
 		IonIcon,
 		IonInput,
 		IonItem,
-		IonLabel,
 		IonSelect,
 		IonSelectOption,
 		IonSpinner,
 		ReactiveFormsModule,
 	],
 })
-export class CandidaturasPage implements ViewWillEnter {
+export class CandidaturasPage implements ViewWillEnter, TelaComAlteracoesPendentes {
 	private readonly fb = inject(FormBuilder);
 	private readonly route = inject(ActivatedRoute);
 	private readonly eleicaoService = inject(EleicaoService);
@@ -77,6 +74,7 @@ export class CandidaturasPage implements ViewWillEnter {
 	private readonly errorMapper = inject(ErrorMapperService);
 	private readonly alertCtrl = inject(AlertController);
 	private readonly toastCtrl = inject(ToastController);
+	private readonly elRef = inject(ElementRef<HTMLElement>);
 
 	readonly rotuloCargo = ROTULO_CARGO;
 	readonly rotuloStatus = ROTULO_STATUS_ELEICAO;
@@ -126,11 +124,23 @@ export class CandidaturasPage implements ViewWillEnter {
 		addIcons({ addOutline, createOutline, trashOutline });
 	}
 
+	@HostListener('window:beforeunload', ['$event'])
+	avisarAntesDeDescarregar(evento: BeforeUnloadEvent): void {
+		if (this.temAlteracoesNaoSalvas()) {
+			evento.preventDefault();
+		}
+	}
+
+	temAlteracoesNaoSalvas(): boolean {
+		return this.exibirFormulario() && this.form.dirty && !this.salvando();
+	}
+
 	ionViewWillEnter(): void {
 		const id = Number(this.route.snapshot.paramMap.get('id'));
 		this.eleicaoId.set(id);
 		this.exibirFormulario.set(false);
 		this.editando.set(null);
+		this.form.markAsPristine();
 		this.carregarDados();
 	}
 
@@ -213,11 +223,13 @@ export class CandidaturasPage implements ViewWillEnter {
 		this.exibirFormulario.set(false);
 		this.editando.set(null);
 		this.erroForm.set(null);
+		this.form.markAsPristine();
 	}
 
 	salvar(): void {
 		if (this.form.invalid) {
 			this.form.markAllAsTouched();
+			focarPrimeiroCampoInvalido(this.elRef.nativeElement);
 			return;
 		}
 
@@ -286,7 +298,7 @@ export class CandidaturasPage implements ViewWillEnter {
 	async confirmarRemocao(item: CandidaturaResposta): Promise<void> {
 		const alerta = await this.alertCtrl.create({
 			header: 'Remover candidatura',
-			message: `Deseja remover ${item.candidato.nome_urna} (${item.numero}) do cargo de ${ROTULO_CARGO[item.cargo]}?`,
+			message: `Deseja remover “${item.candidato.nome_urna}” (${item.numero}) do cargo de ${ROTULO_CARGO[item.cargo]}?`,
 			buttons: [
 				{ text: 'Cancelar', role: 'cancel' },
 				{

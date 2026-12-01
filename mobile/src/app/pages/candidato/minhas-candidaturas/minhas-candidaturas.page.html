@@ -1,4 +1,4 @@
-<app-cabecalho-sessao titulo="Minhas candidaturas"></app-cabecalho-sessao>
+<app-cabecalho-sessao titulo="Suas candidaturas"></app-cabecalho-sessao>
 
 <ion-content>
 	<ion-refresher slot="fixed" (ionRefresh)="carregar($event)">
@@ -17,7 +17,7 @@
 
 		<app-estado-tela
 			[estado]="estadoTela()"
-			mensagemCarregando="Carregando suas candidaturas..."
+			mensagemCarregando="Carregando suas candidaturas…"
 			[mensagemErro]="erro()?.mensagem ?? ''"
 			[codigoErro]="erro()?.codigo ?? ''"
 			[ehErroRede]="erro()?.ehErroRede ?? false"
@@ -60,20 +60,22 @@
 						<ion-button
 							size="small"
 							color="tertiary"
-							(click)="abrirApuracao(pleito.id, 'PARCIAL')"
+							[routerLink]="['/candidato/tabs/apuracao']"
+							[queryParams]="{ eleicaoId: pleito.id, tipo: 'PARCIAL' }"
 							[attr.data-testid]="'btn-parcial-candidato-' + pleito.id"
 						>
-							<ion-icon slot="start" name="bar-chart-outline"></ion-icon>
-							Acompanhar parcial do meu cargo
+							<ion-icon slot="start" name="bar-chart-outline" aria-hidden="true"></ion-icon>
+							Acompanhar parcial do seu cargo
 						</ion-button>
 						} @else if (pleito.status === 'ENCERRADA') {
 						<ion-button
 							size="small"
 							color="primary"
-							(click)="abrirApuracao(pleito.id, 'FINAL')"
+							[routerLink]="['/candidato/tabs/apuracao']"
+							[queryParams]="{ eleicaoId: pleito.id, tipo: 'FINAL' }"
 							[attr.data-testid]="'btn-resultado-candidato-' + pleito.id"
 						>
-							<ion-icon slot="start" name="trophy-outline"></ion-icon>
+							<ion-icon slot="start" name="trophy-outline" aria-hidden="true"></ion-icon>
 							Ver resultado final
 						</ion-button>
 						}

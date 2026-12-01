@@ -47,22 +47,31 @@
 			</div>
 			<!--alerta-inline-->
 			} @if (podeFiltrarCargo()) {
-			<div class="chips-cargo" data-testid="filtros-cargo-apuracao">
-				<ion-chip
-					[color]="cargoFiltro() === null ? 'primary' : 'medium'"
-					[outline]="cargoFiltro() !== null"
+			<div
+				class="chips-cargo"
+				role="group"
+				aria-label="Filtrar apuração por cargo"
+				data-testid="filtros-cargo-apuracao"
+			>
+				<button
+					type="button"
+					class="chip-filtro-btn"
+					[class.chip-filtro-btn--ativo]="cargoFiltro() === null"
+					[attr.aria-pressed]="cargoFiltro() === null"
 					(click)="selecionarCargo(null)"
 				>
-					<ion-label>Todos os cargos</ion-label>
-				</ion-chip>
+					Todos os cargos
+				</button>
 				@for (cargo of cargosDisponiveis; track cargo) {
-				<ion-chip
-					[color]="cargoFiltro() === cargo ? 'primary' : 'medium'"
-					[outline]="cargoFiltro() !== cargo"
+				<button
+					type="button"
+					class="chip-filtro-btn"
+					[class.chip-filtro-btn--ativo]="cargoFiltro() === cargo"
+					[attr.aria-pressed]="cargoFiltro() === cargo"
 					(click)="selecionarCargo(cargo)"
 				>
-					<ion-label>{{ rotuloCargo[cargo] }}</ion-label>
-				</ion-chip>
+					{{ rotuloCargo[cargo] }}
+				</button>
 				}
 			</div>
 			<!--chips-cargo-->
@@ -75,7 +84,7 @@
 					(ionChange)="alternarPolling($event.detail.checked)"
 					labelPlacement="end"
 				>
-					Atualizar a cada 10s
+					Atualizar a cada 10&nbsp;s
 				</ion-toggle>
 				} @else {
 				<span class="texto-suave">Resultado consolidado após o encerramento</span>
@@ -88,7 +97,7 @@
 					(click)="consultarApuracao()"
 					data-testid="btn-atualizar-apuracao"
 				>
-					<ion-icon slot="start" name="refresh-outline"></ion-icon>
+					<ion-icon slot="start" name="refresh-outline" aria-hidden="true"></ion-icon>
 					Atualizar
 				</ion-button>
 			</div>
@@ -96,7 +105,7 @@
 		</section>
 		<!--controles-apuracao-->
 		} @if (mostrarBotaoResultadoNoErro()) {
-		<div class="alerta-inline alerta-inline--aviso aviso-encerrada">
+		<div class="alerta-inline alerta-inline--aviso aviso-encerrada" role="status">
 			<p>Esta eleição já foi encerrada. A apuração parcial não está mais disponível.</p>
 			<ion-button
 				size="small"
@@ -104,7 +113,7 @@
 				(click)="irParaResultadoFinal()"
 				data-testid="btn-atalho-resultado-final"
 			>
-				<ion-icon slot="start" name="trophy-outline"></ion-icon>
+				<ion-icon slot="start" name="trophy-outline" aria-hidden="true"></ion-icon>
 				Ver resultado final
 			</ion-button>
 		</div>
@@ -113,7 +122,7 @@
 
 		<app-estado-tela
 			[estado]="estadoTela()"
-			mensagemCarregando="Calculando apuração na API..."
+			mensagemCarregando="Calculando apuração na API…"
 			[mensagemErro]="erroAtivo()?.mensagem ?? ''"
 			[codigoErro]="erroAtivo()?.codigo ?? ''"
 			[ehErroRede]="erroAtivo()?.ehErroRede ?? false"
@@ -144,17 +153,23 @@
 
 				<div class="metricas-comparecimento">
 					<div class="metrica-item">
-						<span class="metrica-valor">{{ dados.comparecimento.eleitores_aptos }}</span>
+						<span class="metrica-valor">
+							{{ formatarContagem(dados.comparecimento.eleitores_aptos) }}
+						</span>
 						<span class="metrica-rotulo">Aptos</span>
 					</div>
 					<!--metrica-item-->
 					<div class="metrica-item metrica-item--destaque">
-						<span class="metrica-valor">{{ dados.comparecimento.votantes }}</span>
+						<span class="metrica-valor">
+							{{ formatarContagem(dados.comparecimento.votantes) }}
+						</span>
 						<span class="metrica-rotulo">Votantes</span>
 					</div>
 					<!--metrica-item-->
 					<div class="metrica-item">
-						<span class="metrica-valor">{{ dados.comparecimento.abstencao }}</span>
+						<span class="metrica-valor">
+							{{ formatarContagem(dados.comparecimento.abstencao) }}
+						</span>
 						<span class="metrica-rotulo">Abstenção</span>
 					</div>
 					<!--metrica-item-->

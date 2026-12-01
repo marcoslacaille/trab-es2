@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { IonButton, IonContent, IonIcon, ModalController } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
@@ -33,7 +33,7 @@ import { formatarCpf, formatarDataBr, formatarDataHoraBr } from '../../../shared
 	selector: 'app-conta',
 	templateUrl: './conta.page.html',
 	styleUrls: ['./conta.page.scss'],
-	imports: [CabecalhoSessaoComponent, EstadoTelaComponent, IonButton, IonContent, IonIcon],
+	imports: [CabecalhoSessaoComponent, EstadoTelaComponent, IonButton, IonContent, IonIcon, RouterLink],
 })
 export class ContaPage {
 	private readonly authService = inject(AuthService);
@@ -42,7 +42,6 @@ export class ContaPage {
 	private readonly session = inject(SessionService);
 	private readonly apiConfig = inject(ApiConfigService);
 	private readonly errorMapper = inject(ErrorMapperService);
-	private readonly router = inject(Router);
 	private readonly modalCtrl = inject(ModalController);
 
 	readonly estado = signal<TipoEstadoTela>('carregando');
@@ -105,10 +104,6 @@ export class ContaPage {
 	async abrirServidor(): Promise<void> {
 		const modal = await this.modalCtrl.create({ component: ModalServidorComponent });
 		await modal.present();
-	}
-
-	abrirIntegrantes(): void {
-		void this.router.navigateByUrl('/sobre');
 	}
 
 	sair(): void {

@@ -1,6 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
-import type { ViewWillEnter } from '@ionic/angular';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
 	AlertController,
 	IonButton,
@@ -14,6 +13,7 @@ import {
 	ModalController,
 	ToastController,
 } from '@ionic/angular';
+import type { ViewWillEnter } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { addOutline } from 'ionicons/icons';
 import { finalize } from 'rxjs';
@@ -48,12 +48,14 @@ type FiltroStatus = 'TODAS' | StatusEleicao;
 		IonRefresherContent,
 		IonSegment,
 		IonSegmentButton,
+		RouterLink,
 	],
 })
 export class EleicoesPage implements ViewWillEnter {
 	private readonly eleicaoService = inject(EleicaoService);
 	private readonly session = inject(SessionService);
 	private readonly errorMapper = inject(ErrorMapperService);
+	private readonly route = inject(ActivatedRoute);
 	private readonly router = inject(Router);
 	private readonly alertCtrl = inject(AlertController);
 	private readonly toastCtrl = inject(ToastController);
@@ -86,12 +88,22 @@ export class EleicoesPage implements ViewWillEnter {
 	}
 
 	ionViewWillEnter(): void {
+		const statusUrl = this.route.snapshot.queryParamMap.get('status');
+		if (statusUrl === 'AGENDADA' || statusUrl === 'ABERTA' || statusUrl === 'ENCERRADA') {
+			this.filtroStatus.set(statusUrl);
+		}
 		this.carregarEleicoes();
 	}
 
 	alterarFiltro(valor: string | number | undefined): void {
 		const novo = (valor as FiltroStatus) || 'TODAS';
 		this.filtroStatus.set(novo);
+		void this.router.navigate([], {
+			relativeTo: this.route,
+			queryParams: { status: novo === 'TODAS' ? null : novo },
+			queryParamsHandling: 'merge',
+			replaceUrl: true,
+		});
 		this.carregarEleicoes();
 	}
 
@@ -125,30 +137,12 @@ export class EleicoesPage implements ViewWillEnter {
 	tratarAcao(eleicao: EleicaoResposta, acao: AcaoCartaoEleicao): void {
 		this.erroAcao.set(null);
 
-		switch (acao) {
-			case 'editar':
-				void this.router.navigate(['/chefe/eleicoes', eleicao.id, 'editar']);
-				break;
-			case 'candidaturas':
-				void this.router.navigate(['/chefe/eleicoes', eleicao.id, 'candidaturas']);
-				break;
-			case 'abrir':
-				void this.confirmarAbertura(eleicao);
-				break;
-			case 'encerrar':
-				void this.confirmarEncerramento(eleicao);
-				break;
-			case 'votar':
-				void this.router.navigate(['/eleitor/tabs/votacao'], {
-					queryParams: { eleicaoId: eleicao.id },
-				});
-				break;
-			case 'parcial':
-				this.irParaApuracao(eleicao.id, 'PARCIAL');
-				break;
-			case 'resultado':
-				this.irParaApuracao(eleicao.id, 'FINAL');
-				break;
+		if (acao === 'abrir') {
+			void this.confirmarAbertura(eleicao);
+			return;
+		}
+		if (acao === 'encerrar') {
+			void this.confirmarEncerramento(eleicao);
 		}
 	}
 
@@ -157,36 +151,16 @@ export class EleicoesPage implements ViewWillEnter {
 			component: ModalServidorComponent,
 		});
 		await modal.present();
-		const { data } = await modal.onWillDismiss<{ alterado?: boolean }>();
-		if (data?.alterado) {
+		const { role } = await modal.onWillDismiss();
+		if (role === 'saved') {
 			this.carregarEleicoes();
-		}
-	}
-
-	private irParaApuracao(eleicaoId: number, tipo: 'PARCIAL' | 'FINAL'): void {
-		const prefixo = this.prefixoDoPerfil();
-		void this.router.navigate([`${prefixo}/apuracao`], {
-			queryParams: { eleicaoId, tipo },
-		});
-	}
-
-	private prefixoDoPerfil(): string {
-		switch (this.perfil()) {
-			case 'CHEFE_SECAO':
-				return '/chefe/tabs';
-			case 'ELEITOR':
-				return '/eleitor/tabs';
-			case 'CANDIDATO':
-				return '/candidato/tabs';
-			default:
-				return '/login';
 		}
 	}
 
 	private async confirmarAbertura(eleicao: EleicaoResposta): Promise<void> {
 		const alerta = await this.alertCtrl.create({
 			header: 'Abrir eleição',
-			message: `Confirma a abertura de "${eleicao.descricao}"? Após abrir, os dados e candidaturas não poderão ser editados.`,
+			message: `Confirma a abertura de “${eleicao.descricao}”? Após abrir, os dados e candidaturas não poderão ser editados.`,
 			buttons: [
 				{ text: 'Cancelar', role: 'cancel' },
 				{
@@ -221,7 +195,7 @@ export class EleicoesPage implements ViewWillEnter {
 	private async confirmarEncerramento(eleicao: EleicaoResposta): Promise<void> {
 		const alerta = await this.alertCtrl.create({
 			header: 'Encerrar eleição',
-			message: `Confirma o encerramento de "${eleicao.descricao}"? Esta ação encerra a votação e libera o resultado final.`,
+			message: `Confirma o encerramento de “${eleicao.descricao}”? Esta ação encerra a votação e libera o resultado final.`,
 			buttons: [
 				{ text: 'Cancelar', role: 'cancel' },
 				{

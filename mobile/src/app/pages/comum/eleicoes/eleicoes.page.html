@@ -19,8 +19,8 @@
 			<!--bloco-titulo-->
 
 			@if (ehChefe()) {
-			<ion-button size="small" data-testid="btn-nova-eleicao" (click)="novaEleicao()">
-				<ion-icon slot="start" name="add-outline"></ion-icon>
+			<ion-button size="small" routerLink="/chefe/eleicoes/nova" data-testid="btn-nova-eleicao">
+				<ion-icon slot="start" name="add-outline" aria-hidden="true"></ion-icon>
 				Nova eleição
 			</ion-button>
 			}
@@ -50,7 +50,12 @@
 		<!--filtro-wrapper-->
 
 		@if (erroAcao(); as falha) {
-		<div class="alerta-inline alerta-inline--erro" data-testid="erro-acao-eleicao">
+		<div
+			class="alerta-inline alerta-inline--erro"
+			role="alert"
+			aria-live="polite"
+			data-testid="erro-acao-eleicao"
+		>
 			<strong>{{ falha.codigo }}:</strong> {{ falha.mensagem }}
 		</div>
 		<!--alerta-inline-->
@@ -58,7 +63,7 @@
 
 		<app-estado-tela
 			[estado]="estadoTela()"
-			mensagemCarregando="Consultando eleições na API..."
+			mensagemCarregando="Consultando eleições na API…"
 			[mensagemErro]="erro()?.mensagem ?? ''"
 			[codigoErro]="erro()?.codigo ?? ''"
 			[ehErroRede]="erro()?.ehErroRede ?? false"

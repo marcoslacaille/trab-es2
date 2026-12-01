@@ -6,6 +6,7 @@ import {
 	formatarCpf,
 	formatarDataBr,
 	formatarHoraCurta,
+	formatarNumeroBr,
 	numeroValidoParaCargo,
 	tituloEleitorValido,
 } from './validadores.util';
@@ -46,8 +47,9 @@ describe('validadores.util', () => {
 		expect(numeroValidoParaCargo('01', 'GOVERNADOR')).toBe(false);
 	});
 
-	it('formata datas ISO e horários curtos', () => {
+	it('formata datas ISO, horários curtos e números pt-BR', () => {
 		expect(formatarDataBr('2026-12-08')).toBe('08/12/2026');
 		expect(formatarHoraCurta('08:00:00')).toBe('08:00');
+		expect(formatarNumeroBr(1250)).toBe('1.250');
 	});
 });

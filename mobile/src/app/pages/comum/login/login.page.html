@@ -35,10 +35,12 @@
 				<ion-item lines="outline" class="campo-login">
 					<ion-label position="stacked">CPF</ion-label>
 					<ion-input
+						name="cpf"
 						formControlName="cpf"
 						type="text"
 						inputmode="numeric"
-						placeholder="000.000.000-00"
+						spellcheck="false"
+						placeholder="000.000.000-00…"
 						autocomplete="username"
 						data-testid="input-cpf"
 					></ion-input>
@@ -47,9 +49,10 @@
 				<ion-item lines="outline" class="campo-login">
 					<ion-label position="stacked">Senha</ion-label>
 					<ion-input
+						name="senha"
 						formControlName="senha"
 						type="password"
-						placeholder="Digite sua senha"
+						placeholder="Digite sua senha…"
 						autocomplete="current-password"
 						data-testid="input-senha"
 					></ion-input>
@@ -66,7 +69,7 @@
 					@if (entrando()) {
 					<ion-spinner slot="start" name="dots"></ion-spinner>
 					} @else {
-					<ion-icon slot="start" name="log-in-outline"></ion-icon>
+					<ion-icon slot="start" name="log-in-outline" aria-hidden="true"></ion-icon>
 					} Entrar
 				</ion-button>
 			</form>
@@ -76,7 +79,7 @@
 		<div class="cartao-base servidor-bar">
 			<div class="servidor-info">
 				<span class="servidor-rotulo">API configurada</span>
-				<code class="servidor-url" data-testid="url-api-atual">{{ apiUrl() }}</code>
+				<code class="servidor-url" translate="no" data-testid="url-api-atual">{{ apiUrl() }}</code>
 			</div>
 			<!--servidor-info-->
 			<ion-button
@@ -86,7 +89,7 @@
 				(click)="abrirServidor()"
 				data-testid="btn-abrir-servidor"
 			>
-				<ion-icon slot="start" name="server-outline"></ion-icon>
+				<ion-icon slot="start" name="server-outline" aria-hidden="true"></ion-icon>
 				Servidor
 			</ion-button>
 		</div>
@@ -97,10 +100,10 @@
 				fill="clear"
 				color="primary"
 				size="small"
-				(click)="abrirIntegrantes()"
+				routerLink="/sobre"
 				data-testid="btn-integrantes"
 			>
-				<ion-icon slot="start" name="people-outline"></ion-icon>
+				<ion-icon slot="start" name="people-outline" aria-hidden="true"></ion-icon>
 				Integrantes do grupo
 			</ion-button>
 		</div>

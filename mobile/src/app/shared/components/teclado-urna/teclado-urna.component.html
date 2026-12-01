@@ -16,7 +16,7 @@
 		</div>
 		<!--visor-digitos-->
 
-		<div class="urna-feedback">
+		<div class="urna-feedback" aria-live="polite">
 			@if (candidatoEncontrado(); as cand) {
 				<div class="urna-candidato-preview">
 					<strong>{{ cand.nome_urna }}</strong>
@@ -60,7 +60,7 @@
 				(click)="apagarUltimo()"
 				aria-label="Apagar último dígito"
 			>
-				<ion-icon name="backspace-outline"></ion-icon>
+				<ion-icon name="backspace-outline" aria-hidden="true"></ion-icon>
 			</button>
 			<button
 				type="button"
@@ -103,7 +103,7 @@
 				(click)="enviarNumero()"
 				data-testid="btn-urna-registrar"
 			>
-				<ion-icon slot="start" name="checkmark-done-outline"></ion-icon>
+				<ion-icon slot="start" name="checkmark-done-outline" aria-hidden="true"></ion-icon>
 				REGISTRAR
 			</ion-button>
 		</div>
